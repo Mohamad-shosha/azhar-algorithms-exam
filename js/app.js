@@ -396,6 +396,51 @@
     renderNavigator();
   }
 
+  function formatOptionContent(rawText) {
+    const safe = escapeHtml(String(rawText || "")).trim();
+    const parts = safe.split(/\s*;\s+/).filter(Boolean);
+
+    const styleSegment = (seg) => {
+      let out = seg.replace(/\s*⇒\s*/g, ` <span class="opt-arrow">⇒</span> `);
+      const colonIdx = out.indexOf(":");
+      if (colonIdx > 0 && colonIdx <= 34 && !out.slice(0, colonIdx).includes("<span")) {
+        const key = out.slice(0, colonIdx).trim();
+        const val = out.slice(colonIdx + 1).trim();
+        out = `<span class="opt-key">${key}:</span> <span class="opt-val">${val}</span>`;
+      }
+      return out;
+    };
+
+    if (parts.length > 1) {
+      return `<div class="opt-lines">${parts.map((p) => `<div class="opt-line"><span class="opt-bullet"></span><span>${styleSegment(p)}</span></div>`).join("")}</div>`;
+    }
+    return `<div class="opt-single">${styleSegment(safe)}</div>`;
+  }
+
+  function formatExplanationSteps(rawHtml) {
+    const raw = String(rawHtml || "").trim();
+    let lines = raw.split(/<br\s*\/?>/i).map((s) => s.trim()).filter(Boolean);
+
+    if (lines.length === 1 && lines[0].length > 130) {
+      // Split cleanly on sentence boundaries or semicolons outside HTML tags for easier scanning
+      const splitSemi = lines[0].split(/;\s+(?=[A-Z0-9<])/).map((s) => s.trim()).filter(Boolean);
+      if (splitSemi.length > 1) {
+        lines = splitSemi;
+      } else {
+        const splitSent = lines[0].split(/\.\s+(?=[A-Z<])/).map((s, idx, arr) =>
+          (idx < arr.length - 1 && !s.endsWith(".") && !s.endsWith("!") && !s.endsWith("?")) ? s + "." : s
+        ).filter(Boolean);
+        if (splitSent.length > 1) lines = splitSent;
+      }
+    }
+
+    if (lines.length <= 1) {
+      return `<div class="sol-single">${raw}</div>`;
+    }
+
+    return `<ul class="sol-steps">${lines.map((line) => `<li>${line}</li>`).join("")}</ul>`;
+  }
+
   function renderAnswerControl(q) {
     const area = $("qAnswerArea");
     const savedVal = state.session.answers[q.id];
@@ -406,7 +451,8 @@
         ${q.options.map((opt, i) => `
           <button type="button" class="option-card ${savedVal === i ? "selected" : ""}" data-opt-idx="${i}">
             <span class="option-letter">${letters[i]}</span>
-            <span class="option-text">${opt}</span>
+            <div class="option-text">${formatOptionContent(opt)}</div>
+            <span class="option-check" aria-hidden="true">${savedVal === i ? "✓" : ""}</span>
           </button>
         `).join("")}
       </div>`;
@@ -419,8 +465,14 @@
       });
     } else if (q.type === "tf") {
       area.innerHTML = `<div class="tf-grid">
-        <button type="button" class="tf-card ${savedVal === true ? "selected" : ""}" data-tf="true"><span>✔</span> True</button>
-        <button type="button" class="tf-card ${savedVal === false ? "selected" : ""}" data-tf="false"><span>✖</span> False</button>
+        <button type="button" class="tf-card ${savedVal === true ? "selected" : ""}" data-tf="true">
+          <span class="tf-icon tf-true">✔</span>
+          <div class="tf-text"><strong>True</strong><small>Statement is correct</small></div>
+        </button>
+        <button type="button" class="tf-card ${savedVal === false ? "selected" : ""}" data-tf="false">
+          <span class="tf-icon tf-false">✖</span>
+          <div class="tf-text"><strong>False</strong><small>Statement is incorrect</small></div>
+        </button>
       </div>`;
 
       area.querySelectorAll(".tf-card").forEach((btn) => {
@@ -870,6 +922,9 @@
           ? `✖ Incorrect (0/${item.maxMarks})`
           : `— Unanswered (0/${item.maxMarks})`;
 
+      const studentIcon = item.status === "correct" ? "✔" : item.status === "wrong" ? "✖" : "—";
+      const studentBoxClass = item.status === "correct" ? "student-right" : item.status === "wrong" ? "student-wrong" : "student-empty";
+
       return `
         <article class="review-item is-${item.status}">
           <div class="review-item-head">
@@ -877,46 +932,61 @@
               <span class="badge-num">Q${globalIdx}</span>
               <span class="badge-chapter" style="background:${ch.color}22;color:${ch.color}">${ch.shortTitle}</span>
               <span class="badge-diff diff-${q.difficulty}">${q.difficulty}</span>
-              <span style="font-size:0.75rem;color:var(--text-muted)">${q.source}</span>
+              <span class="review-source-tag">${q.source}</span>
             </div>
             <span class="status-badge status-${item.status}">${statusLabel}</span>
           </div>
 
-          <div class="q-prompt" style="font-size:0.96rem;margin-bottom:10px;">${q.question}</div>
+          <div class="review-question-box">
+            <div class="review-q-label">Question</div>
+            <div class="review-q-text">${q.question}</div>
+          </div>
           ${q.code ? `<pre class="code-block">${escapeHtml(q.code)}</pre>` : ""}
           ${q.htmlExtra ? q.htmlExtra : ""}
 
           <div class="review-comparison">
-            <div class="ans-box ${item.status === "correct" ? "student-right" : "student-wrong"}">
-              <div class="ans-box-label">Your Answer</div>
-              <div><strong>${formatReadableAnswer(q, item.studentAnswer)}</strong></div>
+            <div class="ans-box ${studentBoxClass}">
+              <div class="ans-box-label"><span class="ans-icon">${studentIcon}</span> Your Answer</div>
+              <div class="ans-box-body">${formatReadableAnswerRich(q, item.studentAnswer)}</div>
             </div>
             <div class="ans-box model-ans">
-              <div class="ans-box-label">Correct Answer</div>
-              <div><strong>${formatCorrectAnswer(q)}</strong></div>
+              <div class="ans-box-label"><span class="ans-icon">★</span> Correct Answer</div>
+              <div class="ans-box-body">${formatCorrectAnswerRich(q)}</div>
             </div>
           </div>
 
           <div class="solution-box">
-            <div class="solution-box-title">Model Solution &amp; Step-by-Step Explanation</div>
-            <div>${q.explanation}</div>
+            <div class="solution-box-title">💡 Model Solution &amp; Step-by-Step Explanation</div>
+            <div class="solution-box-body">${formatExplanationSteps(q.explanation)}</div>
           </div>
         </article>
       `;
     }).join("");
   }
 
-  function formatReadableAnswer(q, val) {
-    if (val === null || val === undefined || val === "") return "Not Answered";
-    if (q.type === "mcq") return `${["A", "B", "C", "D"][val]}) ${q.options[val]}`;
-    if (q.type === "tf") return val === true ? "True" : "False";
-    return escapeHtml(String(val));
+  function formatReadableAnswerRich(q, val) {
+    if (val === null || val === undefined || val === "") {
+      return `<div class="ans-empty-text">Not Answered</div>`;
+    }
+    if (q.type === "mcq") {
+      const letter = ["A", "B", "C", "D"][val];
+      return `<div class="ans-choice-wrap"><span class="ans-letter-pill">${letter}</span><div class="ans-choice-content">${formatOptionContent(q.options[val])}</div></div>`;
+    }
+    if (q.type === "tf") {
+      return `<div class="ans-single-val">${val === true ? "True" : "False"}</div>`;
+    }
+    return `<div class="ans-single-val mono">${escapeHtml(String(val))}</div>`;
   }
 
-  function formatCorrectAnswer(q) {
-    if (q.type === "mcq") return `${["A", "B", "C", "D"][q.answer]}) ${q.options[q.answer]}`;
-    if (q.type === "tf") return q.answer === true ? "True" : "False";
-    return q.displayAnswer || q.acceptedAnswers[0];
+  function formatCorrectAnswerRich(q) {
+    if (q.type === "mcq") {
+      const letter = ["A", "B", "C", "D"][q.answer];
+      return `<div class="ans-choice-wrap"><span class="ans-letter-pill ans-letter-model">${letter}</span><div class="ans-choice-content">${formatOptionContent(q.options[q.answer])}</div></div>`;
+    }
+    if (q.type === "tf") {
+      return `<div class="ans-single-val">${q.answer === true ? "True" : "False"}</div>`;
+    }
+    return `<div class="ans-single-val mono">${escapeHtml(q.displayAnswer || q.acceptedAnswers[0])}</div>`;
   }
 
   // =========================================================================
