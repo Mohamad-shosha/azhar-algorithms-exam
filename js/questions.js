@@ -4,8 +4,8 @@
  *  Course: Design and Analysis of Algorithms — Al-Azhar University (FCAI)
  *  Supervised by: Eng. Mohamed Shosha
  *  Sources:
- *    - Official Lectures 1–5 & Practical Exam Suite (Chapters 1–4)
- *    - Textbook: Design and Analysis of Algorithms (Dr. Amany Naim & Dr. Eman Zaky, pp. 1–54)
+ *    - Chapters 1–4: Official Student Practical Tasks (Sections 1–3 & Lectures 1–5)
+ *    - Chapter 5: Textbook Chapter 5 — Greedy Algorithms (pp. 41–54)
  * ============================================================================
  */
 
@@ -13,37 +13,37 @@ window.EXAM_CHAPTERS = [
   {
     id: 1,
     code: "Ch 1",
-    title: "Introduction & Algorithmic Foundations",
-    shortTitle: "Ch 1: Foundations",
-    pages: "Textbook pp. 4–10 · Lec 1–2",
-    studyTip: "Review the 6 algorithm criteria, Algorithm vs Program table, RAM model, Sequential Search trace, and Euclid's GCD.",
+    title: "Foundations, RAM Model & Primality Scaling",
+    shortTitle: "Ch 1: Foundations & Scaling",
+    pages: "Student Task Part 1 & Q16 · Sec 1, Lec 1–2",
+    studyTip: "Review the 4 algorithm properties, RAM O(1) operations, Primality O(N) vs O(√N) scaling, polynomial dominance (6n²+100n+3000), and Euclid's GCD.",
     color: "#3b82f6"
   },
   {
     id: 2,
     code: "Ch 2",
-    title: "Mathematical Foundations & Recurrences",
-    shortTitle: "Ch 2: Recurrences",
-    pages: "Textbook pp. 11–20 · Lec 2–3",
-    studyTip: "Revise growth hierarchy, closed-form summations, Substitution Method base-case fixes, Recursion Trees, and Master Theorem cases.",
+    title: "Line-by-Line Frequency Counting",
+    shortTitle: "Ch 2: Frequency Counting",
+    pages: "Student Task Part 2 (Q5–Q8) · Sec 2",
+    studyTip: "Practice exact line-by-line counts and step functions f(n) for Count_Evens, Is_Sorted (n−2 bound), Reverse_Array (⌊n/2⌋), and Find_Common_Elements O(nm).",
     color: "#8b5cf6"
   },
   {
     id: 3,
     code: "Ch 3",
-    title: "Asymptotic Notations & Loop Analysis",
-    shortTitle: "Ch 3: Asymptotics",
-    pages: "Textbook pp. 21–30 · Lec 2–3",
-    studyTip: "Practice formal Big-O/Ω/Θ constant proofs, Little-o limit tests, dependent nested-loop summations, and BST bounds.",
+    title: "Summations, Dependent Loops & Recurrence Trees",
+    shortTitle: "Ch 3: Summations & Trees",
+    pages: "Student Task Parts 3–4 (Q9–Q15) · Sec 3",
+    studyTip: "Revise closed-form summations, PrintMatrixTraingle vs squareal, doubling loop Θ(log n), geometric recursion trees (r>1 vs r<1), Fibonacci O(2ⁿ), and T(n−1)+n.",
     color: "#06b6d4"
   },
   {
     id: 4,
     code: "Ch 4",
-    title: "Divide & Conquer and Sorting Algorithms",
-    shortTitle: "Ch 4: Divide & Conquer",
-    pages: "Textbook pp. 31–40 · Lec 4–5",
-    studyTip: "Trace Binary Search negative returns, Merge Sort on [7,2,9,4,1,6], Strassen's recurrence, Selection Sort, and Lomuto Partitioning.",
+    title: "Core Lecture Algorithms & Detailed Traces",
+    shortTitle: "Ch 4: Traces & Partitioning",
+    pages: "Student Task Part 5 (Q17–Q19) · Lec 4–5",
+    studyTip: "Re-trace Binary Search negative return -(insertion_point)−1, Selection Sort passes & comparison invariance (15), and Lomuto Partitioning (q = 3).",
     color: "#f59e0b"
   },
   {
@@ -51,7 +51,7 @@ window.EXAM_CHAPTERS = [
     code: "Ch 5",
     title: "Greedy Algorithms (MST, Knapsack, Dijkstra)",
     shortTitle: "Ch 5: Greedy Algorithms",
-    pages: "Textbook pp. 41–54 · Lec 7–8",
+    pages: "Textbook Ch 5 (pp. 41–54) · Lec 7–8",
     studyTip: "Master Exchange Arguments, Activity Selection, Fractional Knapsack ratios, Prim/Kruskal MST with Union-Find, and Dijkstra relaxation.",
     color: "#10b981"
   }
@@ -109,7 +109,7 @@ const KNAPSACK_TABLE_HTML = `
 
 window.EXAM_QUESTIONS = [
   // =========================================================================
-  // CHAPTER 1 — INTRODUCTION & FOUNDATIONS (5 Questions · 10 Marks)
+  // CHAPTER 1 — FOUNDATIONS, RAM MODEL & PRIMALITY SCALING (Task Part 1 & Q16)
   // =========================================================================
   {
     id: 1,
@@ -117,52 +117,67 @@ window.EXAM_QUESTIONS = [
     type: "mcq",
     marks: 2,
     difficulty: "Easy",
-    source: "Textbook Ch 1 Quick Check & Lecture 1",
-    question: "Which characteristic of a good algorithm specifically guarantees that every step has a single, unambiguous, and clear meaning?",
-    options: ["Correctness", "Definiteness", "Generality", "Stability"],
-    answer: 1,
-    explanation: "<strong>Definiteness</strong> requires that every operation in the algorithm is completely unambiguous and precisely defined. Correctness ensures the output matches the specification, Generality covers the intended input domain, and Finiteness guarantees termination."
+    source: "Student Task Q1 — Section 1 & Lecture 1",
+    question: "According to Section 1, which set lists the <strong>four essential properties</strong> of an algorithm, and which operations execute in constant time <code>O(1)</code> under the RAM model?",
+    options: [
+      "Correctness, Efficiency, Simplicity, Definiteness; RAM O(1): arithmetic (+,−,*,/), assignment, comparisons, array indexing A[i]",
+      "Compilation, Inheritance, Polymorphism, Recursion; RAM O(1): sorting and file I/O",
+      "Correctness, Randomness, Parallelism, Caching; RAM O(1): nested loops and matrix multiplication",
+      "Speed, Graphics, Portability, Encryption; RAM O(1): searching an unsorted array"
+    ],
+    answer: 0,
+    explanation: "Section 1 defines the four core algorithm properties as <strong>Correctness</strong>, <strong>Efficiency</strong>, <strong>Simplicity</strong>, and <strong>Definiteness</strong>. Under the RAM model, basic arithmetic, variable assignments, comparisons, array indexing (<code>A[i]</code>), and <code>return</code> execute in <strong>O(1)</strong> unit time."
   },
   {
     id: 2,
     chapter: 1,
     type: "mcq",
     marks: 2,
-    difficulty: "Easy",
-    source: "Textbook Ch 1 Quick Check & Lecture 1",
-    question: "What is the primary purpose of using the Random-Access Machine (RAM) model in algorithm analysis?",
+    difficulty: "Medium",
+    source: "Student Task Q2 — Section 1 (Primality Scaling)",
+    question: "To test if <code>N = 10,000,000,019</code> is prime at <code>1 ms</code> per division: <strong>Algorithm A</strong> checks divisors from <code>2</code> to <code>N − 1</code>, while <strong>Algorithm B</strong> checks from <code>2</code> to <code>⌊√N⌋</code>. What are their complexities and approximate execution times?",
     options: [
-      "To model 3D graphics hardware and GPU pipelines",
-      "To automatically eliminate loops from source code",
-      "To abstract away machine-dependent architectural details and analyze cost growth uniformly",
-      "To prove that problems are NP-complete"
+      "Alg A: O(log N) ≈ 1.6 minutes; Alg B: O(N) ≈ 115.7 days",
+      "Alg A: O(N) ≈ 115.7 days (~10¹⁰ ops); Alg B: O(√N) ≈ 1.6 minutes (~100,000 ops)",
+      "Alg A: O(N²) ≈ 10 seconds; Alg B: O(N) ≈ 1 second",
+      "Both algorithms finish in under 2 minutes because N is a single integer"
     ],
-    answer: 2,
-    explanation: "The <strong>RAM model</strong> is a simplified sequential computer abstraction where primitive operations (arithmetic, comparisons, array indexing) take constant O(1) unit time, allowing cost analysis independent of specific CPUs or compilers."
+    answer: 1,
+    explanation: "<strong>Algorithm A</strong> runs in <code>O(N)</code>: <code>10¹⁰ ms = 10⁷ s ≈ 2,778 hours ≈ 115.7 days</code>.<br><strong>Algorithm B</strong> runs in <code>O(√N)</code>: <code>√(10¹⁰) = 100,000 ops = 100 seconds ≈ 1.6 minutes</code>. Algorithmic efficiency turns a 4-month wait into under 2 minutes!"
   },
   {
     id: 3,
     chapter: 1,
-    type: "tf",
+    type: "mcq",
     marks: 2,
-    difficulty: "Easy",
-    source: "Textbook Ch 1 Sec 1.2 & Quick Check",
-    question: "True or False: A program and an algorithm are exactly the same thing.",
-    answer: false,
-    explanation: "<strong>False.</strong> An <em>algorithm</em> is an abstract, language-independent mathematical procedure validated via proofs. A <em>program</em> is a concrete implementation in a specific programming language (Java, C++, etc.) validated by testing and execution."
+    difficulty: "Medium",
+    source: "Student Task Q3 — Section 1 & Lecture 2 (Polynomial Dominance)",
+    question: "For the step function <code>f(n) = 6n² + 100n + 3000</code>, what is the approximate percentage share of the leading term <code>6n²</code> at <code>n = 10</code> versus <code>n = 1,000</code>, and what is its tight bound?",
+    options: [
+      "At n = 10: 98.3%; At n = 1,000: 13.0%; Bound Θ(n)",
+      "At n = 10: 13.0% (600 / 4,600); At n = 1,000: 98.3% (6,000,000 / 6,103,000); Bound Θ(n²)",
+      "At n = 10: 50.0%; At n = 1,000: 50.0%; Bound Θ(n²)",
+      "At n = 10: 6.0%; At n = 1,000: 60.0%; Bound Θ(n³)"
+    ],
+    answer: 1,
+    explanation: "At <code>n = 10</code>: <code>6(100) = 600</code> out of <code>600 + 1,000 + 3,000 = 4,600</code> → <strong>13.0%</strong>.<br>At <code>n = 1,000</code>: <code>6,000,000</code> out of <code>6,103,000</code> → <strong>98.3%</strong>. As <code>n → ∞</code>, the highest-order term dominates completely, so lower-order terms and constants are dropped → <strong>Θ(n²)</strong>."
   },
   {
     id: 4,
     chapter: 1,
-    type: "input",
+    type: "mcq",
     marks: 2,
-    difficulty: "Medium",
-    source: "Textbook Ch 1 Problem 2 & Sec 1.6",
-    question: "Trace Sequential Search from left to right on <code>A = [4, 9, 2, 7, 5]</code> searching for target key <code>K = 7</code>. Enter the exact total number of key comparisons performed until the key is found.",
-    placeholder: "Enter integer (e.g., 4)",
-    acceptedAnswers: ["4"],
-    displayAnswer: "4 comparisons",
-    explanation: "Sequential Search inspects left to right: Step 1: <code>4 ≠ 7</code>; Step 2: <code>9 ≠ 7</code>; Step 3: <code>2 ≠ 7</code>; Step 4: <code>7 = 7</code> (Found at index 3 / 1-based position 4). Total comparisons = <strong>4</strong>."
+    difficulty: "Easy",
+    source: "Student Task Q4 — Section 1 (Complexity Classes Hierarchy)",
+    question: "Which sequence correctly arranges the eight complexity classes from Task Q4 in <strong>strictly increasing</strong> order of asymptotic growth?",
+    options: [
+      "O(1) < O(n) < O(log n) < O(n log n) < O(n²) < O(n³) < O(2ⁿ) < O(n!)",
+      "O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(n³) < O(2ⁿ) < O(n!)",
+      "O(1) < O(log n) < O(n) < O(n²) < O(n log n) < O(n³) < O(n!) < O(2ⁿ)",
+      "O(log n) < O(1) < O(n) < O(n log n) < O(n²) < O(2ⁿ) < O(n³) < O(n!)"
+    ],
+    answer: 1,
+    explanation: "The strict growth hierarchy from slowest to fastest is: <code>O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(n³) < O(2ⁿ) < O(n!)</code>."
   },
   {
     id: 5,
@@ -170,50 +185,59 @@ window.EXAM_QUESTIONS = [
     type: "input",
     marks: 2,
     difficulty: "Medium",
-    source: "Lecture 1 & Textbook Ch 1 Sec 1.7",
-    question: "Using Euclid's GCD Algorithm (<code>gcd(a, b) = gcd(b, a mod b)</code> with base case <code>gcd(a, 0) = a</code>), compute the exact returned value of <code>gcd(252, 105)</code>.",
+    source: "Student Task Q16 — Lecture 1 (Euclid's GCD Trace)",
+    question: "Trace Euclid's Algorithm (<code>gcd(a, b) = gcd(b, a mod b)</code>, stopping when <code>b = 0</code>) for <code>a = 252</code> and <code>b = 105</code>. Enter the exact final returned value of <code>gcd(252, 105)</code>.",
     placeholder: "Enter integer value",
     acceptedAnswers: ["21"],
     displayAnswer: "21",
-    explanation: "Step 1: <code>252 mod 105 = 42</code> → <code>gcd(105, 42)</code>.<br>Step 2: <code>105 mod 42 = 21</code> → <code>gcd(42, 21)</code>.<br>Step 3: <code>42 mod 21 = 0</code> → <code>gcd(21, 0)</code>.<br>Base condition <code>b = 0</code> reached → returns <strong>21</strong>."
+    explanation: "Step 1: <code>252 mod 105 = 42</code> → <code>(105, 42)</code>.<br>Step 2: <code>105 mod 42 = 21</code> → <code>(42, 21)</code>.<br>Step 3: <code>42 mod 21 = 0</code> → <code>(21, 0)</code>.<br>Step 4: <code>b = 0</code> reached → terminates and returns <strong>21</strong>."
   },
 
   // =========================================================================
-  // CHAPTER 2 — MATHEMATICAL FOUNDATIONS & RECURRENCES (6 Questions · 12 Marks)
+  // CHAPTER 2 — PRACTICAL LINE-BY-LINE FREQUENCY COUNTING (Task Part 2: Q5–Q8)
   // =========================================================================
   {
     id: 6,
     chapter: 2,
     type: "mcq",
     marks: 2,
-    difficulty: "Easy",
-    source: "Lecture 2 & Textbook Ch 2 Sec 2.2",
-    question: "Which ordering correctly ranks the following 6 standard growth functions in <strong>strictly increasing</strong> asymptotic order?",
+    difficulty: "Medium",
+    source: "Student Task Q5 — Section 2 (Count_Evens)",
+    question: "For <code>Count_Evens(A, n)</code> below in the <strong>worst case</strong> (all elements are even), how many times does Line 2 (<code>for</code> header) execute, and what is the exact step function <code>f(n)</code> and Big-O?",
+    code: `1. Count = 0
+2. for i = 0 to n - 1 do
+3.     if A[i] % 2 == 0 then
+4.         Count = Count + 1
+5. return Count`,
     options: [
-      "1 < n < log₂ n < n log₂ n < n² < 2ⁿ",
-      "1 < log₂ n < n < n log₂ n < n² < 2ⁿ",
-      "log₂ n < 1 < n < n² < n log₂ n < 2ⁿ",
-      "1 < log₂ n < n log₂ n < n < 2ⁿ < n²"
+      "Line 2 runs n times; f(n) = 2n + 1; O(n)",
+      "Line 2 runs n + 1 times; f(n) = 4n + 3 (or 3n + 3); O(n)",
+      "Line 2 runs n − 1 times; f(n) = n² + 2; O(n²)",
+      "Line 2 runs 1 time; f(n) = n + 3; O(1)"
     ],
     answer: 1,
-    explanation: "The standard asymptotic growth hierarchy is: <code>1 < log₂ n < n < n log₂ n < n² < n³ < 2ⁿ < n!</code>."
+    explanation: "Line 1 = <code>1</code>; Line 2 = <code>n + 1</code> (n true passes + 1 exit check); Line 3 = <code>n</code>; Line 4 = <code>2n</code> (add & assign per pass, or <code>n</code>); Line 5 = <code>1</code>. Total <code>f(n) = 1 + (n+1) + n + 2n + 1 = 4n + 3</code> → <strong>O(n)</strong>."
   },
   {
     id: 7,
     chapter: 2,
     type: "mcq",
     marks: 2,
-    difficulty: "Medium",
-    source: "Textbook Ch 2 Sec 2.3 — Essential Summations",
-    question: "According to the textbook's Essential Summations table, what are the exact closed forms of <code>∑(i=1 to n) i²</code> and <code>∑(i=0 to k) 2ⁱ</code> respectively?",
+    difficulty: "Easy",
+    source: "Student Task Q6(a) — Section 2 (Is_Sorted)",
+    question: "In <code>Is_Sorted(A, n)</code> below, why must the loop iterate up to <code>n - 2</code> instead of <code>n - 1</code>?",
+    code: `1. for i = 0 to n - 2 do
+2.     if A[i] > A[i + 1] then
+3.         return false
+4. return true`,
     options: [
-      "n(n + 1) / 2   and   2ᵏ",
-      "n(n + 1)(2n + 1) / 6   and   2^(k+1) − 1",
-      "n²(n + 1) / 4   and   2ᵏ − 1",
-      "n(n + 1)(2n + 1) / 2   and   2^(k+1)"
+      "To skip the last two elements and make the algorithm O(1)",
+      "Because Line 2 accesses A[i + 1]; if i reached n − 1, A[i + 1] would access A[n], causing an Index Out of Bounds error",
+      "Because arrays in pseudocode always ignore index n − 1",
+      "To guarantee that Line 3 executes at least once"
     ],
     answer: 1,
-    explanation: "Standard textbook summations (p. 12): <code>∑[i=1..n] i² = n(n+1)(2n+1)/6</code> and geometric sum <code>∑[i=0..k] 2ⁱ = 2^(k+1) − 1</code>."
+    explanation: "Since Line 2 compares adjacent elements <code>A[i]</code> and <code>A[i + 1]</code>, the highest valid index for <code>i + 1</code> is <code>n − 1</code>, which requires <code>i ≤ n − 2</code>. Allowing <code>i = n − 1</code> would read invalid memory at <code>A[n]</code> (<strong>Index Out of Bounds</strong>)."
   },
   {
     id: 8,
@@ -221,40 +245,43 @@ window.EXAM_QUESTIONS = [
     type: "mcq",
     marks: 2,
     difficulty: "Medium",
-    source: "Lecture 3 & Textbook Ch 2 Sec 2.4",
-    question: "Consider the recursive routine below where <code>n = high - low + 1</code>. What is its recurrence relation and tight asymptotic solution?",
-    code: `public static int findMax(int[] arr, int low, int high) {
-    if (low >= high) return arr[low];
-    int mid = (low + high) / 2;
-    int leftMax  = findMax(arr, low, mid);
-    int rightMax = findMax(arr, mid + 1, high);
-    return Math.max(leftMax, rightMax);
-}`,
+    source: "Student Task Q6(b–c) — Section 2 (Is_Sorted Worst Case)",
+    question: "For <code>Is_Sorted(A, n)</code> in the <strong>worst case</strong> (array is already completely sorted), what are the execution counts of Lines 1–4 and the resulting exact step function <code>f(n)</code>?",
+    code: `1. for i = 0 to n - 2 do
+2.     if A[i] > A[i + 1] then
+3.         return false
+4. return true`,
     options: [
-      "T(n) = T(n/2) + Θ(1)  ⇒  Θ(log n)",
-      "T(n) = 2T(n/2) + Θ(1)  ⇒  Θ(n)",
-      "T(n) = 2T(n/2) + Θ(n)  ⇒  Θ(n log n)",
-      "T(n) = 2T(n − 1) + Θ(1)  ⇒  Θ(2ⁿ)"
+      "Line 1: n, Line 2: n − 1, Line 3: 0, Line 4: 1  ⇒  f(n) = 2n, O(n)",
+      "Line 1: n + 1, Line 2: n, Line 3: n, Line 4: 0  ⇒  f(n) = 3n + 1, O(n)",
+      "Line 1: n − 2, Line 2: n − 2, Line 3: 1, Line 4: 1  ⇒  f(n) = 2n − 2, O(n)",
+      "Line 1: 1, Line 2: 1, Line 3: 1, Line 4: 0  ⇒  f(n) = 3, O(1)"
     ],
-    answer: 1,
-    explanation: "The method makes <code>a = 2</code> recursive calls of size <code>n/2</code> (<code>b = 2</code>) and performs <code>Θ(1)</code> combine work. By Master Theorem Case 1 (<code>n^(log₂ 2) = n</code> dominates <code>Θ(1)</code>), <strong>T(n) = Θ(n)</strong>."
+    answer: 0,
+    explanation: "When sorted: Line 1 executes <code>(n − 1) + 1 = n</code> times; Line 2 executes <code>n − 1</code> times (always false); Line 3 executes <code>0</code> times; Line 4 executes <code>1</code> time. Exact step function: <code>f(n) = n + (n − 1) + 0 + 1 = 2n</code> → <strong>O(n)</strong>."
   },
   {
     id: 9,
     chapter: 2,
     type: "mcq",
     marks: 2,
-    difficulty: "Hard",
-    source: "Textbook Ch 2 Problem 4 & Sec 2.5",
-    question: "In the Substitution Method proof that <code>T(n) = 2T(n/2) + n</code> is <code>O(n log₂ n)</code> (with <code>T(1) = 1</code>), why does the bound <code>c·n·log₂ n</code> fail directly at <code>n = 1</code>, and how does the textbook resolve it?",
+    difficulty: "Medium",
+    source: "Student Task Q7 — Section 2 (Reverse_Array)",
+    question: "Consider <code>Reverse_Array(A, n)</code> below. How many iterations does the <code>while</code> loop body execute in terms of <code>n</code>, how many times is Line 3 (<code>while</code> condition) checked, and what is the Big-O complexity?",
+    code: `1. i = 0
+2. j = n - 1
+3. while (i < j) do
+4.     Swap(A[i], A[j])
+5.     i = i + 1
+6.     j = j - 1`,
     options: [
-      "Because log₂(1) = 1; fixed by setting c = 0",
-      "Because log₂(1) = 0 makes c·1·log₂(1) = 0 < T(1) = 1; fixed by starting induction at n₀ ≥ 2 or adjusting the bound to c·n·log₂ n + d·n",
-      "Because division by 2 is undefined for n = 1; fixed by replacing n/2 with n − 1",
-      "The base case never fails at n = 1 for c ≥ 1"
+      "n iterations; Line 3 runs n + 1 times; O(n²)",
+      "⌊n / 2⌋ iterations; Line 3 runs ⌊n / 2⌋ + 1 times; O(n)",
+      "log₂ n iterations; Line 3 runs log₂ n + 1 times; O(log n)",
+      "n − 1 iterations; Line 3 runs n times; O(1)"
     ],
     answer: 1,
-    explanation: "At <code>n = 1</code>, <code>c(1)log₂(1) = 0 < 1 = T(1)</code>. The textbook (p. 14) resolves this either by starting induction at a larger base case (<code>n₀ ≥ 2</code>) or using the adjusted bound <code>T(n) ≤ c n log₂ n + d n</code>."
+    explanation: "Pointers <code>i</code> and <code>j</code> start at opposite ends and move inward by 1 step each iteration, meeting in the middle after exactly <strong>⌊n / 2⌋ iterations</strong>. Line 3 checks <code>⌊n / 2⌋ + 1</code> times. Total step function is linear (<code>3n + 3</code> or <code>2n + 3</code>) → <strong>O(n)</strong>."
   },
   {
     id: 10,
@@ -262,54 +289,52 @@ window.EXAM_QUESTIONS = [
     type: "mcq",
     marks: 2,
     difficulty: "Medium",
-    source: "Textbook Ch 2 Problems 5 & 6 & Quick Check",
-    question: "In the Recursion Tree for <code>T(n) = 2T(n/2) + n</code>, what are the number of nodes, cost per node, and total work at <strong>Level 2</strong> (root is Level 0), and what is the height of the tree?",
+    source: "Student Task Q8 — Section 2 (Find_Common_Elements)",
+    question: "For <code>Find_Common_Elements(A, B, n, m)</code> below in the worst case (all pairs match), what is the frequency count of Line 2 (inner loop header), the exact step function <code>f(n, m)</code>, and the Big-O complexity?",
+    code: `1. for i = 0 to n - 1 do
+2.     for j = 0 to m - 1 do
+3.         if A[i] == B[j] then
+4.             print(A[i])`,
     options: [
-      "2 nodes, cost n/2, total work n; height n",
-      "4 nodes, cost n/4, total work n; height log₂ n",
-      "8 nodes, cost n/8, total work n/2; height log₂ n",
-      "4 nodes, cost n/2, total work 2n; height n/2"
+      "Line 2: m + 1; f(n, m) = n + m + 2; O(n + m)",
+      "Line 2: n(m + 1) = nm + n; f(n, m) = 3nm + 2n + 1; O(nm)",
+      "Line 2: nm; f(n, m) = 2nm + n; O(n² + m²)",
+      "Line 2: n + 1; f(n, m) = nm + 1; O(log(nm))"
     ],
     answer: 1,
-    explanation: "At Level <code>i</code> there are <code>2ⁱ</code> nodes each of size <code>n/2ⁱ</code>. At Level 2: <code>4</code> nodes × <code>n/4</code> = <strong>n</strong> total work. With height <code>log₂ n</code>, total work across all levels is <strong>Θ(n log n)</strong>."
+    explanation: "Line 1 = <code>n + 1</code>; Line 2 = <code>n(m + 1) = nm + n</code>; Line 3 = <code>nm</code>; Line 4 (worst case) = <code>nm</code>. Summing: <code>f(n, m) = (n + 1) + (nm + n) + nm + nm = 3nm + 2n + 1</code> → <strong>O(nm)</strong> (or <code>O(n²)</code> when <code>n = m</code>)."
   },
   {
     id: 11,
     chapter: 2,
-    type: "mcq",
+    type: "tf",
     marks: 2,
-    difficulty: "Medium",
-    source: "Textbook Ch 2 Problem 7 & Lecture 5",
-    question: "Apply the Master Theorem to the textbook recurrence <code>T(n) = 4T(n/2) + n</code>. Which case applies and what is the tight asymptotic bound?",
-    options: [
-      "Case 1  ⇒  Θ(n²)",
-      "Case 2  ⇒  Θ(n log n)",
-      "Case 2  ⇒  Θ(n² log n)",
-      "Case 3  ⇒  Θ(n)"
-    ],
-    answer: 0,
-    explanation: "Here <code>a = 4, b = 2, f(n) = n</code>. Critical function: <code>n^(log₂ 4) = n²</code>. Since <code>f(n) = n = O(n^(2−ε))</code> is polynomially smaller than <code>n²</code>, <strong>Master Theorem Case 1</strong> yields <strong>T(n) = Θ(n²)</strong>."
+    difficulty: "Easy",
+    source: "Student Task Q6(b) — Section 2 (Is_Sorted Worst Case)",
+    question: "True or False: In the worst case of <code>Is_Sorted(A, n)</code> (when the input array is already sorted), the <code>return false</code> statement executes <code>n − 1</code> times.",
+    answer: false,
+    explanation: "<strong>False.</strong> When the array is already sorted, <code>A[i] > A[i + 1]</code> is never true, so <code>return false</code> executes <strong>0 times</strong>, and <code>return true</code> executes once at the end."
   },
 
   // =========================================================================
-  // CHAPTER 3 — ASYMPTOTIC NOTATIONS & LOOP ANALYSIS (6 Questions · 12 Marks)
+  // CHAPTER 3 — SUMMATIONS, DEPENDENT LOOPS & RECURRENCE TREES (Task Parts 3–4)
   // =========================================================================
   {
     id: 12,
     chapter: 3,
     type: "mcq",
     marks: 2,
-    difficulty: "Medium",
-    source: "Lecture 2 & Integrated Exam B1",
-    question: "To formally prove <code>f(n) = 4n² + 7n + 5 = Θ(n²)</code> for all <code>n ≥ 1</code> (finding <code>c₁·n² ≤ f(n) ≤ c₂·n²</code>), which pair of constants <code>(c₁, c₂)</code> is valid for <code>n₀ = 1</code>?",
+    difficulty: "Easy",
+    source: "Student Task Q9 — Section 3 Notebook (Closed-Form Summations)",
+    question: "Which option states the exact closed-form formulas for all four summations in Task Q9: <code>∑[1..n] c</code>, <code>∑[1..n] i</code>, <code>∑[1..n] i²</code>, and <code>∑[0..n−1] 2ⁱ</code>?",
     options: [
-      "c₁ = 4,  c₂ = 16",
-      "c₁ = 7,  c₂ = 12",
-      "c₁ = 16,  c₂ = 4",
-      "c₁ = 5,  c₂ = 11"
+      "c·n,   n(n + 1)/2,   n(n + 1)(2n + 1)/6,   2ⁿ − 1",
+      "c,   n²/2,   n³/6,   2ⁿ",
+      "c·n,   n(n − 1)/2,   n²(n + 1)/4,   2^(n+1)",
+      "c + n,   n(n + 1)/2,   n(n + 1)(2n + 1)/2,   2^(n−1) − 1"
     ],
     answer: 0,
-    explanation: "For all <code>n ≥ 1</code>: dropping positive terms gives <code>4n² ≤ f(n)</code> (<strong>c₁ = 4</strong>). Bounding lower-order terms gives <code>4n² + 7n + 5 ≤ (4 + 7 + 5)n² = 16n²</code> (<strong>c₂ = 16</strong>)."
+    explanation: "Exact closed forms from Section 3:<br>1) <code>∑[i=1..n] c = c·n</code><br>2) <code>∑[i=1..n] i = n(n+1)/2</code><br>3) <code>∑[i=1..n] i² = n(n+1)(2n+1)/6</code><br>4) <code>∑[i=0..n-1] 2ⁱ = 2ⁿ − 1</code>."
   },
   {
     id: 13,
@@ -317,44 +342,59 @@ window.EXAM_QUESTIONS = [
     type: "mcq",
     marks: 2,
     difficulty: "Medium",
-    source: "Textbook Ch 3 Problem 8 & Sec 3.1",
-    question: "Using the formal limit definition of <strong>Little-o</strong> notation, why does <code>n = o(n²)</code> hold?",
+    source: "Student Task Q10 — Section 3 Notebook (PrintMatrixTraingle & squareal)",
+    question: "Determine the tight asymptotic bounds of the two dependent-loop routines from Task Q10: <code>PrintMatrixTraingle(n)</code> and <code>squareal(n)</code>:",
+    code: `// (a) PrintMatrixTraingle(n)          // (b) squareal(n)
+for (int i = 1; i <= n; i++)           for (int i = 1; i <= n; i++)
+    for (int j = 1; j <= i; j++)           for (int j = 1; j <= i * i; j++)
+        cout << "*";                           print("*");`,
     options: [
-      "Because lim[n→∞] (n / n²) = lim[n→∞] (1 / n) = 0",
-      "Because lim[n→∞] (n / n²) = 1",
-      "Because lim[n→∞] (n² / n) = 0",
-      "Because n ≥ c·n² for all n ≥ 1"
+      "PrintMatrixTraingle: Θ(n);   squareal: Θ(n²)",
+      "PrintMatrixTraingle: Θ(n²);   squareal: Θ(n³)",
+      "PrintMatrixTraingle: Θ(n log n);   squareal: Θ(n² log n)",
+      "PrintMatrixTraingle: Θ(n²);   squareal: Θ(n⁴)"
     ],
-    answer: 0,
-    explanation: "By definition, <code>f(n) = o(g(n)) ⇔ lim[n→∞] (f(n) / g(n)) = 0</code>. Since <code>lim[n→∞] (n / n²) = lim[n→∞] (1 / n) = 0</code>, <code>n</code> grows strictly slower than <code>n²</code>."
+    answer: 1,
+    explanation: "<code>PrintMatrixTraingle</code> evaluates <code>∑[i=1..n] i = n(n+1)/2 = Θ(n²)</code>.<br><code>squareal</code> evaluates <code>∑[i=1..n] i² = n(n+1)(2n+1)/6 = (1/3)n³ + ... = Θ(n³)</code>!"
   },
   {
     id: 14,
     chapter: 3,
-    type: "tf",
+    type: "mcq",
     marks: 2,
     difficulty: "Easy",
-    source: "Textbook Ch 3 Problem 10 & Quick Check",
-    question: "True or False: Stating that <code>f(n) = O(g(n))</code> always implies that <code>f(n) = Θ(g(n))</code>.",
-    answer: false,
-    explanation: "<strong>False.</strong> Big-O is only an <em>upper bound</em> and need not be tight. For instance, <code>n = O(n²)</code> is true, but <code>n ≠ Θ(n²)</code> because <code>n ≠ Ω(n²)</code>."
+    source: "Student Task Q11 — Section 1 & Section 3 (Logarithmic Loop)",
+    question: "For the doubling loop below, what sequence of values does <code>i</code> take, how many iterations <code>m</code> run before <code>i ≥ n</code>, and what is the tight bound?",
+    code: `int i = 1;
+while (i < n) {
+    operation();
+    i = i * 2;
+}`,
+    options: [
+      "i = 1, 2, 3, ..., n;   m = n;   Θ(n)",
+      "i = 2⁰, 2¹, 2², ..., 2ᵐ;   m = ⌈log₂ n⌉;   Θ(log n)",
+      "i = 1, 4, 9, ..., m²;   m = √n;   Θ(√n)",
+      "i = 2, 4, 6, ..., 2m;   m = n/2;   Θ(n)"
+    ],
+    answer: 1,
+    explanation: "After step <code>k</code>, <code>i = 2ᵏ</code>. The loop halts when <code>2ᵐ ≥ n ⇒ m = ⌈log₂ n⌉</code> iterations, giving tight bound <strong>Θ(log n)</strong>."
   },
   {
     id: 15,
     chapter: 3,
     type: "mcq",
     marks: 2,
-    difficulty: "Medium",
-    source: "Lecture 2 — Loop Complexity Patterns",
-    question: "Determine the exact Big-Θ time complexity of the following nested loop snippet:",
-    code: `for (int i = 1; i <= n; i++) {
-    for (int j = 1; j < n; j = j * 3) {
-        count++;
-    }
-}`,
-    options: ["Θ(n)", "Θ(log n)", "Θ(n log n)", "Θ(n²)"],
-    answer: 2,
-    explanation: "The outer loop executes <code>n</code> times. For each outer iteration, the inner loop triples <code>j</code> until reaching <code>n</code>, taking <code>Θ(log₃ n) = Θ(log n)</code> steps. Total = <strong>Θ(n log n)</strong>."
+    difficulty: "Hard",
+    source: "Student Task Q12 — Section 3 Notebook (Increasing Geometric Tree)",
+    question: "Solve <code>T(n) = 2T(n/2) + 10</code> (with <code>T(1) = 10</code>) using the Recursion Tree & Geometric Series method. What are the costs at Levels 0, 1, 2, the common ratio <code>r</code>, and the tight bound?",
+    options: [
+      "Levels: 10, 10, 10;  r = 1;  Θ(log n)",
+      "Levels: 10, 20, 40;  r = 2 > 1 (increasing, leaf-dominated);  T(n) = 10(n − 1) = Θ(n)",
+      "Levels: 10, 20, 40;  r = 2 > 1;  Θ(n log n)",
+      "Levels: 10, 5, 2.5;  r = 1/2 < 1 (root-dominated);  Θ(1)"
+    ],
+    answer: 1,
+    explanation: "Level 0 = <code>10</code>, Level 1 = <code>2×10 = 20</code>, Level 2 = <code>4×10 = 40</code> → common ratio <strong>r = 2 > 1</strong> (increasing geometric series). With height <code>h = log₂ n</code>: <code>Sum = 10[(1 − 2^(log₂ n)) / (1 − 2)] = 10(n − 1) = Θ(n)</code>."
   },
   {
     id: 16,
@@ -362,15 +402,16 @@ window.EXAM_QUESTIONS = [
     type: "mcq",
     marks: 2,
     difficulty: "Hard",
-    source: "Textbook Ch 3 Problem 9 & Sec 3.3",
-    question: "Analyze the following three nested loops with dependent bounds. What is the exact tight bound for total executions of <code>operation()</code>?",
-    code: `for i ← 1 to n do
-    for j ← 1 to i do
-        for k ← 1 to j do
-            operation()`,
-    options: ["Θ(n²)", "Θ(n² log n)", "Θ(n³)", "Θ(2ⁿ)"],
-    answer: 2,
-    explanation: "Evaluating from inside out: <code>∑[i=1..n] ∑[j=1..i] j = ∑[i=1..n] i(i+1)/2 = (1/2)[∑i² + ∑i] = n(n+1)(n+2)/6 = Θ(n³)</code>."
+    source: "Student Task Q13 — Section 3 Notebook (Decreasing Geometric Tree)",
+    question: "Solve <code>T(n) = 3T(n/3) + n²</code> using the Recursion Tree & Infinite Decreasing Geometric Series bound <code>T(n) ≤ a₁ / (1 − r)</code>. What are Levels 0, 1, 2, the ratio <code>r</code>, and the final bound?",
+    options: [
+      "Levels: n², n², n²;  r = 1;  Θ(n² log n)",
+      "Levels: n², (1/3)n², (1/9)n²;  r = 1/3 < 1;  T(n) ≤ (3/2)n² ⇒ Θ(n²) (root-dominated)",
+      "Levels: n², 3n², 9n²;  r = 3 > 1;  Θ(n³)",
+      "Levels: n², (1/9)n², (1/81)n²;  r = 1/9;  Θ(n)"
+    ],
+    answer: 1,
+    explanation: "Level 0 = <code>n²</code>; Level 1 = <code>3(n/3)² = (1/3)n²</code>; Level 2 = <code>9(n/9)² = (1/9)n²</code>. Ratio <strong>r = 1/3 < 1</strong>. Infinite sum bound: <code>T(n) ≤ n² / (1 − 1/3) = (3/2)n²</code> → dominated by root level → <strong>Θ(n²)</strong>."
   },
   {
     id: 17,
@@ -378,46 +419,29 @@ window.EXAM_QUESTIONS = [
     type: "mcq",
     marks: 2,
     difficulty: "Medium",
-    source: "Lecture 3 — BST Complexity Analysis",
-    question: "For searching a key in a Binary Search Tree (BST) storing <code>n</code> elements, what are the (1) Best-Case, (2) Worst-Case (unbalanced), and (3) Worst-Case (balanced AVL) complexities?",
+    source: "Student Task Q14 & Q15 — Section 3 Notebook (Fibonacci & Arithmetic Recurrences)",
+    question: "Compare the two subtractive recurrences from Task Q14 and Q15: Naive Fibonacci <code>T₁(n) = T₁(n − 1) + T₁(n − 2) + 1</code> and <code>T₂(n) = T₂(n − 1) + n</code>. What are their series types and asymptotic bounds?",
     options: [
-      "Best Θ(1) at root; Unbalanced Worst Θ(n); Balanced Worst Θ(log n)",
-      "Best Θ(log n); Unbalanced Worst Θ(n log n); Balanced Worst Θ(1)",
-      "Best Θ(1) at leaf; Unbalanced Worst Θ(n²); Balanced Worst Θ(log n)",
-      "Best Θ(log n); Unbalanced Worst Θ(log n); Balanced Worst Θ(log n)"
+      "T₁: Geometric sum ∑[0..n] 2ⁱ = 2^(n+1) − 1 ⇒ O(2ⁿ);   T₂: Arithmetic sum n(n+1)/2 ⇒ Θ(n²)",
+      "T₁: Arithmetic sum ⇒ Θ(n²);   T₂: Geometric sum ⇒ O(2ⁿ)",
+      "T₁: O(n log n);   T₂: Θ(n)",
+      "T₁: O(n²);   T₂: Θ(n log n)"
     ],
     answer: 0,
-    explanation: "Best case is <strong>Θ(1)</strong> at the root. An unbalanced (skewed) BST degrades into a chain of height <code>n</code> → <strong>Θ(n)</strong>. A balanced BST (AVL) maintains height <code>Θ(log n)</code> → <strong>Θ(log n)</strong>."
+    explanation: "For Naive Fibonacci, tree height is <code>h = n</code> with level work <code>1, 2, 4, ..., 2ⁿ</code> → <code>∑[0..n] 2ⁱ = 2^(n+1) − 1 = O(2ⁿ)</code>.<br>For <code>T₂(n) = T₂(n−1) + n</code>, expanding yields the arithmetic series <code>1 + 2 + ... + n = n(n+1)/2 = Θ(n²)</code>."
   },
 
   // =========================================================================
-  // CHAPTER 4 — DIVIDE & CONQUER AND SORTING (6 Questions · 12 Marks)
+  // CHAPTER 4 — CORE LECTURE ALGORITHMS & DETAILED TRACES (Task Part 5: Q17–Q19)
   // =========================================================================
   {
     id: 18,
     chapter: 4,
-    type: "mcq",
-    marks: 2,
-    difficulty: "Medium",
-    source: "Textbook Ch 4 Problem 12 & Sec 4.5",
-    question: "Expanding Binary Search's recurrence <code>T(n) = T(n/2) + c</code> (with <code>T(1) = 1</code>) by iteration yields what general form after <code>k</code> steps and what final tight bound?",
-    options: [
-      "T(n) = 2ᵏ T(n / 2ᵏ) + k·c  ⇒  Θ(n log n)",
-      "T(n) = T(n / 2ᵏ) + k·c  ⇒  Θ(log n)",
-      "T(n) = T(n − k) + k·c  ⇒  Θ(n)",
-      "T(n) = T(n / 2ᵏ) + c  ⇒  Θ(1)"
-    ],
-    answer: 1,
-    explanation: "Step 1: <code>T(n/2)+c</code>; Step 2: <code>T(n/4)+2c</code>; Step k: <code>T(n/2ᵏ) + k·c</code>. Setting <code>n/2ᵏ = 1 ⇒ k = log₂ n</code> gives <code>T(n) = 1 + c log₂ n = Θ(log n)</code>."
-  },
-  {
-    id: 19,
-    chapter: 4,
     type: "input",
     marks: 2,
     difficulty: "Medium",
-    source: "Lecture 4 — Binary Search Negative Return Convention",
-    question: "Trace Binary Search for missing key <code>K = 54</code> in the sorted 13-element array below. Under the Java/CLRS standard convention <code>-(insertion_point) - 1</code>, enter the exact negative integer returned.",
+    source: "Student Task Q17(b) — Lecture 4 (Binary Search Negative Return)",
+    question: "Trace Binary Search for the missing target key <code>K = 54</code> in the sorted 13-element array below. Using the lecture formula <code>Return Value = -(insertion_point) - 1</code>, enter the exact negative integer returned.",
     htmlExtra: `<table class="q-table compact-table">
       <thead><tr><th>Idx</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th></tr></thead>
       <tbody><tr><td><strong>A[i]</strong></td><td>2</td><td>4</td><td>7</td><td>10</td><td>11</td><td>45</td><td>50</td><td>59</td><td>60</td><td>66</td><td>69</td><td>70</td><td>79</td></tr></tbody>
@@ -425,7 +449,24 @@ window.EXAM_QUESTIONS = [
     placeholder: "Enter exact integer (e.g., -8)",
     acceptedAnswers: ["-8"],
     displayAnswer: "-8",
-    explanation: "Step 1: low=0, high=12, mid=6 (50 < 54 → low=7). Step 2: low=7, high=12, mid=9 (66 > 54 → high=8). Step 3: low=7, high=8, mid=7 (59 > 54 → high=6). Loop stops (low=7 > high=6). Insertion point = <strong>7</strong>. Return value = <code>-(7) - 1 = -8</code>."
+    explanation: "Step 1: low=0, high=12, mid=6 (50 < 54 → low=7).<br>Step 2: low=7, high=12, mid=9 (66 > 54 → high=8).<br>Step 3: low=7, high=8, mid=7 (59 > 54 → high=6).<br>Loop halts with insertion point = <strong>7</strong> (between 50 and 59). Return Value = <code>-(7) - 1 = -8</code>."
+  },
+  {
+    id: 19,
+    chapter: 4,
+    type: "mcq",
+    marks: 2,
+    difficulty: "Easy",
+    source: "Student Task Q17(a–c) — Lecture 4 (Binary Search Termination & Recovery)",
+    question: "In Binary Search on <code>K = 54</code> above, what exact condition terminates the search loop, and how does the caller recover the insertion index from the returned value <code>ret = -8</code>?",
+    options: [
+      "Stops when low == high; recovery formula: -(ret − 1) = 9",
+      "Stops when low > high (7 > 6); recovery formula: -(ret + 1) = -(-8 + 1) = 7",
+      "Stops when mid == 0; recovery formula: |ret| = 8",
+      "Stops when A[mid] == 0; recovery formula: ret + 13 = 5"
+    ],
+    answer: 1,
+    explanation: "The loop terminates when the interval becomes empty: <strong>low > high</strong> (here <code>7 > 6</code>). To recover the insertion point from <code>ret = -(pos) - 1</code>, the caller computes <code>-(ret + 1) = -(-8 + 1) = 7</code>."
   },
   {
     id: 20,
@@ -433,46 +474,40 @@ window.EXAM_QUESTIONS = [
     type: "mcq",
     marks: 2,
     difficulty: "Medium",
-    source: "Textbook Ch 4 Problem 11 & Lecture 5 (MERGE Sentinels)",
-    question: "When tracing Merge Sort on textbook array <code>A = [7, 2, 9, 4, 1, 6]</code>, which two sorted halves are combined in the final merge step, and what is Merge Sort's auxiliary space complexity?",
+    source: "Student Task Q18(a) — Lecture 5 (Selection Sort Pass Trace)",
+    question: "Trace <strong>Selection Sort</strong> on the Task Q18 array <code>A = [9, 5, 4, 8, 1, 2]</code>. What is the exact state of array <code>A</code> at the end of <strong>Pass 1</strong> (after Pass 0 and Pass 1 both complete)?",
     options: [
-      "[2, 7, 9] and [1, 4, 6]; Auxiliary Space Θ(n) (not in-place)",
-      "[1, 2, 4] and [6, 7, 9]; Auxiliary Space Θ(1) (in-place)",
-      "[7, 2, 9] and [4, 1, 6]; Auxiliary Space Θ(log n)",
-      "[2, 9] and [1, 4, 6, 7]; Auxiliary Space Θ(n²)"
+      "[1, 5, 4, 8, 9, 2]",
+      "[1, 2, 4, 8, 9, 5]",
+      "[1, 2, 4, 5, 9, 8]",
+      "[1, 2, 4, 5, 8, 9]"
     ],
-    answer: 0,
-    explanation: "Left half <code>[7, 2, 9]</code> sorts to <strong>[2, 7, 9]</strong>; right half <code>[4, 1, 6]</code> sorts to <strong>[1, 4, 6]</strong>. The <code>MERGE</code> subroutine allocates temporary arrays <code>L</code> and <code>R</code> (with ∞ sentinels), requiring <strong>Θ(n)</strong> auxiliary space."
+    answer: 1,
+    explanation: "<strong>Pass 0:</strong> min is <code>1</code> at index 4 → swap <code>A[0], A[4]</code> → <code>[1, 5, 4, 8, 9, 2]</code>.<br><strong>Pass 1:</strong> scan <code>[5, 4, 8, 9, 2]</code>, min is <code>2</code> at index 5 → swap <code>A[1], A[5]</code> → <strong>[1, 2, 4, 8, 9, 5]</strong>."
   },
   {
     id: 21,
     chapter: 4,
-    type: "mcq",
+    type: "input",
     marks: 2,
-    difficulty: "Hard",
-    source: "Textbook Ch 4 Sec 4.6 — Strassen's Matrix Multiplication",
-    question: "How many recursive multiplications does <strong>Strassen's Matrix Multiplication</strong> perform per step, and what is its recurrence and Master Theorem solution?",
-    options: [
-      "8 multiplications; T(n) = 8T(n/2) + Θ(n²)  ⇒  Θ(n³)",
-      "7 multiplications; T(n) = 7T(n/2) + Θ(n²)  ⇒  Θ(n^(log₂ 7)) ≈ Θ(n^2.81)",
-      "6 multiplications; T(n) = 6T(n/2) + Θ(n²)  ⇒  Θ(n^2.58)",
-      "7 multiplications; T(n) = 7T(n/2) + Θ(n)  ⇒  Θ(n²)"
-    ],
-    answer: 1,
-    explanation: "Strassen reduces 8 recursive sub-matrix multiplications to <strong>7</strong>: <code>T(n) = 7T(n/2) + Θ(n²)</code>. Since <code>n^(log₂ 7) ≈ n^2.807</code> polynomially dominates <code>n²</code>, Master Theorem Case 1 gives <strong>Θ(n^2.81)</strong>."
+    difficulty: "Medium",
+    source: "Student Task Q18(b) — Lecture 5 (Selection Sort Comparisons)",
+    question: "For Selection Sort on <code>A = [9, 5, 4, 8, 1, 2]</code> (<code>n = 6</code>), enter the exact total number of key comparisons performed across all passes.",
+    placeholder: "Enter integer",
+    acceptedAnswers: ["15"],
+    displayAnswer: "15 comparisons",
+    explanation: "Selection Sort performs <code>5 + 4 + 3 + 2 + 1 = n(n − 1) / 2 = 6 × 5 / 2 = 15</code> key comparisons across its 5 passes."
   },
   {
     id: 22,
     chapter: 4,
-    type: "input",
+    type: "tf",
     marks: 2,
-    difficulty: "Medium",
-    source: "Lecture 5 — Selection Sort Comparison Invariance",
-    question: "Trace Selection Sort on <code>A = [9, 5, 4, 8, 1, 2]</code> (<code>n = 6</code>). Enter the exact total number of key comparisons performed across all passes (note: this count is strictly invariant even on already sorted inputs).",
-    placeholder: "Enter integer",
-    acceptedAnswers: ["15"],
-    displayAnswer: "15 comparisons",
-    explanation: "Selection Sort performs <code>C(n) = n(n − 1) / 2</code> comparisons across all input orders: <code>5 + 4 + 3 + 2 + 1 = 6 × 5 / 2 = 15</code> comparisons."
+    difficulty: "Easy",
+    source: "Student Task Q18(b) — Lecture 5 (Comparison Invariance Principle)",
+    question: "True or False: In Selection Sort, if the input array is already completely sorted (<code>[1, 2, 4, 5, 8, 9]</code>), the number of key comparisons decreases significantly below <code>n(n − 1) / 2</code>.",
+    answer: false,
+    explanation: "<strong>False (Comparison Invariance Principle).</strong> Selection Sort has no early-exit check; it unconditionally scans the remaining unsorted subarray on every pass. Even on a sorted array, it performs strictly <code>n(n − 1) / 2 = 15</code> comparisons (<code>Θ(n²)</code>); only swaps drop to 0."
   },
   {
     id: 23,
@@ -480,12 +515,12 @@ window.EXAM_QUESTIONS = [
     type: "input",
     marks: 2,
     difficulty: "Hard",
-    source: "Lecture 5 — Lomuto Partitioning Trace",
+    source: "Student Task Q19 — Lecture 5 (Quicksort Lomuto Partitioning)",
     question: "Trace Lomuto <code>PARTITION(A, 0, 7)</code> on <code>A = [2, 8, 7, 1, 3, 5, 6, 4]</code> with pivot <code>x = A[7] = 4</code> and initial <code>i = -1</code>. Enter the exact final returned 0-based pivot index <code>q</code>.",
     placeholder: "Enter 0-based index (e.g., 3)",
     acceptedAnswers: ["3"],
-    displayAnswer: "q = 3",
-    explanation: "Elements ≤ 4 are <code>2</code> (j=0 → i=0), <code>1</code> (j=3 → i=1, swap A[1],A[3]), and <code>3</code> (j=4 → i=2, swap A[2],A[4]). Final swap exchanges <code>A[3]</code> (8) with pivot <code>A[7]</code> (4) → <code>[2, 1, 3, 4, 7, 5, 6, 8]</code>. Returned pivot index <strong>q = 3</strong>."
+    displayAnswer: "q = 3 (Array: [2, 1, 3, 4, 7, 5, 6, 8])",
+    explanation: "Elements ≤ 4: <code>j=0</code> (2 → i=0), <code>j=3</code> (1 → i=1, swap A[1],A[3]), <code>j=4</code> (3 → i=2, swap A[2],A[4]). Final swap exchanges <code>A[i+1]=A[3]</code> (8) with pivot <code>A[7]</code> (4) → <code>[2, 1, 3, 4, 7, 5, 6, 8]</code>. Returned pivot index <strong>q = 3</strong>."
   },
 
   // =========================================================================
