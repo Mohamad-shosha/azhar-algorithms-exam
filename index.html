@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Algorithms Exam Portal — Eng. Mohamed Shosha | Al-Azhar University</title>
+  <meta name="description" content="Official 30-Question Algorithms Examination Platform covering Chapters 1–5 (including Greedy Algorithms). Supervised by Eng. Mohamed Shosha — Al-Azhar University (FCAI)." />
+  <meta property="og:title" content="Algorithms Exam Portal — Eng. Mohamed Shosha" />
+  <meta property="og:description" content="Al-Azhar University FCAI · 5 Chapters (30 Questions · 60 Marks) with instant diagnostic report & model solutions." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b2c2d'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23c9a227' stroke-width='3'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='26' fill='%23f5d061'%3EMS%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Apply saved theme immediately before first paint to prevent flash -->
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("alazhar_algo_theme_v2");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch(e){}
+    })();
+  </script>
+</head>
+<body>
+  <!-- Confetti Canvas (for passing score celebration) -->
+  <canvas id="confettiCanvas" class="confetti-canvas no-print" aria-hidden="true"></canvas>
+
+  <!-- Toast Notification Stack -->
+  <div id="toastStack" class="toast-stack no-print" aria-live="polite"></div>
+
+  <!-- ================= SIGNATURE TOP NAVIGATION BAR ================= -->
+  <header class="topbar no-print">
+    <div class="topbar-accent-line"></div>
+    <div class="topbar-inner">
+      <div class="brand" id="brandHomeBtn" title="Algorithms Exam Portal — Eng. Mohamed Shosha">
+        <div class="brand-crest">
+          <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+            <defs>
+              <linearGradient id="crestGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f5d061"/>
+                <stop offset="100%" stop-color="#c9a227"/>
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="11" fill="url(#crestGrad)"/>
+            <path d="M9 11h22v18H9z" fill="none" stroke="#092627" stroke-opacity="0.18" stroke-width="1.2"/>
+            <text x="20" y="25.5" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="15.5" fill="#072223">MS</text>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-title" id="navPlatformTitle">Algorithms Exam Portal</span>
+            <span class="verified-chip" title="Official Instructor Platform">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              Eng. Mohamed Shosha
+            </span>
+          </div>
+          <span class="brand-sub" id="navInstructorSub">Al-Azhar University · Faculty of Computers &amp; Artificial Intelligence</span>
+        </div>
+      </div>
+
+      <!-- Active Exam Controls -->
+      <div class="exam-topbar-controls hidden" id="examTopbarControls">
+        <div class="integrity-pill" id="integrityPill" title="Academic Integrity Monitor">
+          <span class="integrity-dot"></span>
+          <span id="integrityText">Clean Session</span>
+        </div>
+        <div class="timer-pill" id="timerPill" aria-live="polite">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+          <span id="timerDisplay">60:00</span>
+        </div>
+        <div class="progress-mini">
+          <span id="topProgressText">0 / 30 Answered</span>
+          <div class="progress-mini-bar"><div class="progress-mini-fill" id="topProgressFill"></div></div>
+        </div>
+        <button class="btn btn-glass btn-sm" id="toggleScratchpadBtn" type="button" title="Open Trace Scratchpad (Shortcut: S)">
+          ✎ Scratchpad
+        </button>
+        <button class="btn btn-gold btn-sm" id="topSubmitBtn" type="button">Submit Exam</button>
+      </div>
+
+      <!-- Right Utility Actions (always has Theme Toggle) -->
+      <div class="topbar-actions" id="landingTopbarActions">
+        <span class="live-pill">
+          <span class="live-dot"></span>
+          30 Qs · Ch 1–5
+        </span>
+        <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle Dark or Light Theme" title="Switch Light / Dark Mode">
+          <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span class="theme-label" id="themeLabelText">Dark</span>
+        </button>
+        <button class="btn btn-glass btn-sm" id="openInstructorBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Instructor Portal
+        </button>
+      </div>
+
+      <!-- Compact theme toggle visible during exam -->
+      <button class="theme-toggle theme-toggle-compact hidden" id="examThemeToggleBtn" type="button" aria-label="Toggle Theme" title="Switch Light / Dark Mode">
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- ===================================================== -->
+    <!-- VIEW 1: LANDING & STUDENT REGISTRATION                -->
+    <!-- ===================================================== -->
+    <section id="viewLanding" class="view active">
+      <div class="hero-card">
+        <!-- Decorative Algorithmic Network SVG Pattern -->
+        <svg class="hero-bg-pattern" viewBox="0 0 600 300" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <g stroke="rgba(245,208,97,0.22)" stroke-width="1.3" fill="none">
+            <line x1="340" y1="40" x2="440" y2="95"/>
+            <line x1="440" y1="95" x2="555" y2="55"/>
+            <line x1="440" y1="95" x2="495" y2="205"/>
+            <line x1="340" y1="40" x2="380" y2="175"/>
+            <line x1="380" y1="175" x2="495" y2="205"/>
+            <line x1="495" y1="205" x2="575" y2="165"/>
+            <line x1="555" y1="55" x2="575" y2="165"/>
+            <line x1="270" y1="125" x2="340" y2="40"/>
+            <line x1="270" y1="125" x2="380" y2="175"/>
+          </g>
+          <g fill="rgba(245,208,97,0.35)">
+            <circle cx="340" cy="40" r="5"/>
+            <circle cx="440" cy="95" r="7"/>
+            <circle cx="555" cy="55" r="5"/>
+            <circle cx="495" cy="205" r="6"/>
+            <circle cx="380" cy="175" r="5"/>
+            <circle cx="575" cy="165" r="4"/>
+            <circle cx="270" cy="125" r="4"/>
+          </g>
+        </svg>
+
+        <div class="hero-content">
+          <div class="hero-kicker-row">
+            <span class="hero-badge">Al-Azhar University · FCAI · CS / CE Level 2</span>
+            <span class="hero-edition-badge">2026 Academic Edition</span>
+          </div>
+          <h1>Design &amp; Analysis of Algorithms<br /><span class="hero-highlight">Official Examination Portal</span></h1>
+          <p class="hero-desc">
+            A curated <strong>30-question comprehensive examination</strong> covering all <strong>5 Course Chapters</strong>
+            from the official lectures and textbook — including <strong>Chapter 5: Greedy Algorithms</strong>
+            (<em>Activity Selection, Fractional Knapsack, Prim, Kruskal &amp; Dijkstra</em>).
+            Receive an instant verified report with chapter mastery analytics and full step-by-step model solutions.
+          </p>
+
+          <div class="hero-instructor-strip">
+            <div class="instructor-signature-card">
+              <div class="instructor-avatar">MS</div>
+              <div>
+                <div class="instructor-label">Prepared &amp; Supervised by</div>
+                <div class="instructor-name">
+                  <span id="heroInstructorName">Eng. Mohamed Shosha</span>
+                  <span class="sig-verified" title="Verified Instructor">✔</span>
+                </div>
+                <div class="instructor-role">Algorithms Instructor &amp; Practical Coordinator</div>
+              </div>
+            </div>
+
+            <div class="hero-stats-inline">
+              <div class="stat-pill"><strong>30</strong><span>Questions</span></div>
+              <div class="stat-pill"><strong>60</strong><span>Total Marks</span></div>
+              <div class="stat-pill"><strong>5</strong><span>Chapters</span></div>
+              <div class="stat-pill"><strong>60</strong><span>Minutes</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resume Session Banner -->
+      <div class="resume-banner hidden" id="resumeBanner">
+        <div class="resume-info">
+          <span class="resume-dot"></span>
+          <div>
+            <strong>In-Progress Exam Detected</strong>
+            <div id="resumeBannerDesc">Saved session found in your browser.</div>
+          </div>
+        </div>
+        <div class="resume-actions">
+          <button class="btn btn-primary btn-sm" id="resumeExamBtn">Resume Exam</button>
+          <button class="btn btn-outline-danger btn-sm" id="discardSessionBtn">Discard</button>
+        </div>
+      </div>
+
+      <div class="landing-grid">
+        <!-- Left Column: Student Registration -->
+        <div class="card registration-card">
+          <div class="card-header">
+            <div class="section-eyebrow">STEP 1 · EXAMINEE CHECK-IN</div>
+            <h2>Student Registration</h2>
+            <p>Enter your official academic credentials to launch your timed examination.</p>
+          </div>
+          <form id="registrationForm" novalidate>
+            <div class="form-group">
+              <label for="studentName">Full Name <span class="req">*</span></label>
+              <input type="text" id="studentName" placeholder="e.g., Ahmed Hassan Mohamed" required autocomplete="name" />
+            </div>
+            <div class="form-group">
+              <label for="studentEmail">Email Address <span class="req">*</span></label>
+              <input type="email" id="studentEmail" placeholder="e.g., ahmed.hassan@azhar.edu.eg" required autocomplete="email" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="studentId">Student ID / Seat No. <span class="req">*</span></label>
+                <input type="text" id="studentId" placeholder="e.g., 20261045" required />
+              </div>
+              <div class="form-group">
+                <label for="studentSection">Section / Group <span class="req">*</span></label>
+                <input type="text" id="studentSection" placeholder="e.g., Sec 3" required />
+              </div>
+            </div>
+
+            <div class="form-group" id="examModeGroup">
+              <label for="examModeSelect">Examination Mode</label>
+              <select id="examModeSelect">
+                <option value="full" selected>Official Full Exam — All 5 Chapters (30 Qs · 60 Marks · 60 Min)</option>
+                <option value="ch1">Chapter 1 Drill — Introduction &amp; Foundations (5 Qs · 10 Marks)</option>
+                <option value="ch2">Chapter 2 Drill — Math Foundations &amp; Recurrences (6 Qs · 12 Marks)</option>
+                <option value="ch3">Chapter 3 Drill — Asymptotic Notations &amp; Loops (6 Qs · 12 Marks)</option>
+                <option value="ch4">Chapter 4 Drill — Divide &amp; Conquer and Sorting (6 Qs · 12 Marks)</option>
+                <option value="ch5">Chapter 5 Drill — Greedy Algorithms (7 Qs · 14 Marks)</option>
+              </select>
+            </div>
+
+            <div class="form-error hidden" id="regError"></div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block">
+              <span>Launch Official Examination</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+          </form>
+
+          <div class="exam-rules-note">
+            <strong>Platform Features &amp; Exam Guidelines:</strong>
+            <ul>
+              <li><strong>Auto-Save:</strong> Progress is continuously saved in your browser.</li>
+              <li><strong>Built-in Scratchpad:</strong> Trace GCD, Recurrences, &amp; Dijkstra right inside the exam window.</li>
+              <li><strong>Integrity Monitor:</strong> Switching tabs during the exam is recorded on your official report.</li>
+              <li><strong>Instant Report:</strong> Full score breakdown, personalized textbook study plan, and model solutions.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right Column: 5-Chapter Syllabus Coverage -->
+        <div class="card syllabus-card">
+          <div class="card-header">
+            <div class="section-eyebrow">CURRICULUM BLUEPRINT</div>
+            <h2>5-Chapter Syllabus Coverage</h2>
+            <p>Strictly sourced from Lectures 1–5 &amp; Textbook (Dr. Amany Naim &amp; Dr. Eman Zaky, pp. 1–54).</p>
+          </div>
+          <div class="chapter-list" id="landingChapterList"></div>
+          <div class="question-types-footer">
+            <span class="qt-badge">Multiple Choice (19)</span>
+            <span class="qt-badge">True / False (3)</span>
+            <span class="qt-badge">Trace &amp; Numerical (8)</span>
+            <span class="qt-badge qt-badge-gold">Pass Mark: 60%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 2: EXAM ARENA                                    -->
+    <!-- ===================================================== -->
+    <section id="viewExam" class="view hidden">
+      <div class="exam-layout">
+        <!-- Main Question Area -->
+        <div class="exam-main">
+          <div class="card question-card" id="questionCard">
+            <div class="q-meta-bar">
+              <div class="q-badges">
+                <span class="badge-num" id="qNumberBadge">Question 1 of 30</span>
+                <span class="badge-chapter" id="qChapterBadge">Ch 1</span>
+                <span class="badge-marks" id="qMarksBadge">2 Marks</span>
+                <span class="badge-diff" id="qDiffBadge">Easy</span>
+              </div>
+              <button class="btn-flag" id="flagBtn" type="button" title="Flag this question for review (Shortcut: F)">
+                <span id="flagIcon">⚑</span> <span id="flagText">Flag for Review</span>
+              </button>
+            </div>
+
+            <div class="q-source" id="qSource">Source: Textbook Ch 1</div>
+
+            <div class="q-prompt" id="qPrompt"></div>
+            <div id="qCodeContainer" class="hidden"></div>
+            <div id="qExtraContainer" class="hidden"></div>
+
+            <!-- Interactive Answer Area -->
+            <div class="q-answer-area" id="qAnswerArea"></div>
+
+            <!-- Question Navigation Footer -->
+            <div class="q-nav-footer">
+              <button class="btn btn-outline" id="prevBtn" type="button">&larr; Previous</button>
+              <div class="q-nav-mid">
+                <button class="btn btn-ghost btn-sm" id="clearAnswerBtn" type="button">Clear</button>
+                <span class="kbd-hints no-mobile">
+                  <kbd>A–D</kbd> Answer · <kbd>←</kbd><kbd>→</kbd> Nav · <kbd>F</kbd> Flag · <kbd>S</kbd> Notes
+                </span>
+              </div>
+              <button class="btn btn-primary" id="nextBtn" type="button">Next Question &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Question Navigator -->
+        <aside class="exam-sidebar">
+          <div class="card navigator-card">
+            <div class="nav-student-box">
+              <div class="nav-student-name" id="sidebarStudentName">Student</div>
+              <div class="nav-student-meta" id="sidebarStudentMeta">ID · Section</div>
+            </div>
+
+            <div class="nav-header-row">
+              <h3>Question Navigator</h3>
+              <span class="nav-count" id="navAnsweredSummary">0 / 30</span>
+            </div>
+
+            <div class="nav-legend">
+              <span><i class="dot dot-current"></i> Current</span>
+              <span><i class="dot dot-answered"></i> Answered</span>
+              <span><i class="dot dot-flagged"></i> Flagged</span>
+              <span><i class="dot dot-unanswered"></i> Pending</span>
+            </div>
+
+            <div class="nav-grid" id="questionNavGrid"></div>
+
+            <div class="nav-quick-actions">
+              <button class="btn btn-outline btn-sm btn-block" id="jumpUnansweredBtn" type="button">
+                Jump to Next Unanswered
+              </button>
+              <button class="btn btn-gold btn-block" id="sidebarSubmitBtn" type="button">
+                Finish &amp; Submit Exam
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 3: DETAILED POST-EXAM REPORT & REVIEW            -->
+    <!-- ===================================================== -->
+    <section id="viewReport" class="view hidden">
+      <!-- Official Report Hero -->
+      <div class="report-hero card">
+        <div class="report-top-strip">
+          <div>
+            <div class="report-uni">Al-Azhar University · Faculty of Computers &amp; Artificial Intelligence</div>
+            <h1 class="report-title">Official Algorithms Examination Report</h1>
+            <div class="report-instructor">Supervised by <strong>Eng. Mohamed Shosha</strong></div>
+          </div>
+          <div class="verification-box">
+            <div class="ver-label">VERIFICATION CODE</div>
+            <div class="ver-code" id="reportVerCode">ALZ-MS-0000</div>
+            <div class="ver-date" id="reportTimestamp">—</div>
+            <div class="ver-integrity" id="reportIntegrityBadge">Integrity: Clean Session</div>
+          </div>
+        </div>
+
+        <div class="report-summary-grid">
+          <!-- Student Info -->
+          <div class="student-summary-card">
+            <h3>Examinee Details</h3>
+            <div class="detail-row"><span>Full Name</span><strong id="repName">—</strong></div>
+            <div class="detail-row"><span>Email</span><strong id="repEmail">—</strong></div>
+            <div class="detail-row"><span>Student ID</span><strong id="repId">—</strong></div>
+            <div class="detail-row"><span>Section</span><strong id="repSection">—</strong></div>
+            <div class="detail-row"><span>Exam Mode</span><strong id="repMode">—</strong></div>
+            <div class="detail-row"><span>Time Taken</span><strong id="repDuration">—</strong></div>
+          </div>
+
+          <!-- Score Ring -->
+          <div class="score-ring-card">
+            <div class="ring-wrapper">
+              <svg viewBox="0 0 140 140" class="score-svg">
+                <circle cx="70" cy="70" r="58" class="ring-bg" />
+                <circle cx="70" cy="70" r="58" class="ring-progress" id="scoreRingCircle" />
+              </svg>
+              <div class="ring-center">
+                <div class="ring-pct" id="repPercent">0%</div>
+                <div class="ring-marks" id="repScoreText">0 / 60</div>
+              </div>
+            </div>
+            <div class="grade-pill" id="repGradeBadge">Grade: —</div>
+          </div>
+
+          <!-- Counts Breakdown -->
+          <div class="counts-summary-card">
+            <h3>Performance Snapshot</h3>
+            <div class="metric-tile tile-correct">
+              <span class="metric-num" id="repCorrectCount">0</span>
+              <span class="metric-lbl">Correct Answers</span>
+            </div>
+            <div class="metric-tile tile-wrong">
+              <span class="metric-num" id="repWrongCount">0</span>
+              <span class="metric-lbl">Incorrect Answers</span>
+            </div>
+            <div class="metric-tile tile-unanswered">
+              <span class="metric-num" id="repUnansweredCount">0</span>
+              <span class="metric-lbl">Unanswered</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructor Delivery & Export Panel -->
+      <div class="card delivery-card no-print">
+        <div class="delivery-header">
+          <div>
+            <div class="section-eyebrow">INSTRUCTOR REPORT SUBMISSION</div>
+            <h2>Send Official Report to <span id="deliveryInstructorName">Eng. Mohamed Shosha</span></h2>
+            <p>Submit your verified score summary directly to your instructor or save a permanent PDF/JSON copy.</p>
+          </div>
+          <div class="webhook-status hidden" id="webhookStatusBadge"></div>
+        </div>
+        <div class="delivery-actions">
+          <button class="btn btn-whatsapp" id="sendWhatsAppBtn" type="button">
+            Send Report via WhatsApp
+          </button>
+          <button class="btn btn-primary" id="sendEmailBtn" type="button">
+            Send via Email
+          </button>
+          <button class="btn btn-gold" id="printReportBtn" type="button">
+            Print / Save Official PDF
+          </button>
+          <button class="btn btn-outline" id="downloadJsonBtn" type="button">
+            Download .JSON Report
+          </button>
+          <button class="btn btn-outline" id="copyReportBtn" type="button">
+            Copy Text Summary
+          </button>
+          <button class="btn btn-ghost" id="retakeExamBtn" type="button">
+            New Exam Session
+          </button>
+        </div>
+        <div class="delivery-feedback hidden" id="deliveryFeedback"></div>
+      </div>
+
+      <!-- Chapter Analytics + Smart Study Recommendation -->
+      <div class="report-analytics-grid">
+        <div class="card analytics-card">
+          <div class="card-header">
+            <div class="section-eyebrow">DIAGNOSTIC BREAKDOWN</div>
+            <h2>Chapter-by-Chapter Mastery</h2>
+            <p>Your accuracy across each syllabus module.</p>
+          </div>
+          <div class="chapter-bars" id="reportChapterBars"></div>
+        </div>
+
+        <div class="card recommendation-card">
+          <div class="card-header">
+            <div class="section-eyebrow">PERSONALIZED FEEDBACK</div>
+            <h2>Smart Revision Roadmap</h2>
+            <p>Auto-generated study guidance based on your responses.</p>
+          </div>
+          <div id="studyRoadmapContent"></div>
+        </div>
+      </div>
+
+      <!-- Question-by-Question Model Solution Review -->
+      <div class="card review-section-card">
+        <div class="review-header-bar">
+          <div>
+            <div class="section-eyebrow">DETAILED SOLUTION PROTOTYPE</div>
+            <h2>Question-by-Question Review &amp; Model Solutions</h2>
+            <p>Compare your answer against the official key and study every derivation step-by-step.</p>
+          </div>
+          <div class="review-filters no-print">
+            <div class="filter-pills" id="reviewStatusFilters">
+              <button class="pill active" data-filter="all">All</button>
+              <button class="pill" data-filter="wrong">Incorrect Only</button>
+              <button class="pill" data-filter="correct">Correct Only</button>
+              <button class="pill" data-filter="unanswered">Unanswered</button>
+            </div>
+            <select id="reviewChapterFilter" class="compact-select">
+              <option value="all">All Chapters</option>
+            </select>
+          </div>
+        </div>
+        <div class="review-list" id="reviewQuestionsList"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 4: INSTRUCTOR PORTAL (ENG. MOHAMED SHOSHA)       -->
+    <!-- ===================================================== -->
+    <section id="viewInstructor" class="view hidden no-print">
+      <div class="card instructor-portal-card">
+        <div class="portal-topbar">
+          <div>
+            <div class="section-eyebrow">INSTRUCTOR CONTROL CENTER</div>
+            <h2>Eng. Mohamed Shosha — Student Results &amp; Reports Dashboard</h2>
+          </div>
+          <button class="btn btn-outline btn-sm" id="closeInstructorBtn">&larr; Back to Exam Portal</button>
+        </div>
+
+        <!-- PIN Gate -->
+        <div id="instructorPinGate" class="pin-gate">
+          <p>Enter Instructor PIN to view student submissions, import JSON reports, and export Excel/CSV sheets.</p>
+          <div class="pin-form">
+            <input type="password" id="instructorPinInput" placeholder="Enter Instructor Password / PIN" />
+            <button class="btn btn-primary" id="unlockInstructorBtn" type="button">Unlock Dashboard</button>
+          </div>
+          <div class="form-error hidden" id="pinError"></div>
+        </div>
+
+        <!-- Unlocked Dashboard -->
+        <div id="instructorDashboardContent" class="hidden">
+          <div class="config-status-strip" id="configStatusStrip"></div>
+          <div class="kpi-grid" id="instructorKpiGrid"></div>
+
+          <div class="portal-toolbar">
+            <div class="toolbar-left">
+              <label class="btn btn-primary btn-sm file-upload-btn">
+                + Import Student .JSON Report(s)
+                <input type="file" id="importJsonInput" accept=".json" multiple hidden />
+              </label>
+              <button class="btn btn-gold btn-sm" id="exportCsvBtn" type="button">Export All to CSV (Excel)</button>
+            </div>
+            <div class="toolbar-right">
+              <input type="text" id="searchSubmissionsInput" class="search-input" placeholder="Search by name, email, ID..." />
+              <button class="btn btn-outline-danger btn-sm" id="clearRecordsBtn" type="button">Clear Local Records</button>
+            </div>
+          </div>
+
+          <div class="class-chapter-analytics" id="classChapterAnalytics"></div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Student Name</th>
+                  <th>Email</th>
+                  <th>ID / Sec</th>
+                  <th>Mode</th>
+                  <th>Score</th>
+                  <th>Integrity</th>
+                  <th>Code</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="submissionsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= SLIDE-OVER SCRATCHPAD DRAWER ================= -->
+  <aside class="scratchpad-drawer hidden no-print" id="scratchpadDrawer" aria-label="Algorithm Trace Scratchpad">
+    <div class="scratchpad-header">
+      <div>
+        <strong>Algorithm Trace Scratchpad</strong>
+        <div class="scratchpad-sub">Work out GCD, Master Theorem, Lomuto, or Dijkstra steps here</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="closeScratchpadBtn" type="button">✕</button>
+    </div>
+    <textarea id="scratchpadTextarea" placeholder="Example:&#10;d(A) = 0, d(D) = 2, d(B) = 3...&#10;gcd(252, 105) -> gcd(105, 42) -> ..."></textarea>
+    <div class="scratchpad-footer">
+      <span>Auto-saved locally · Not graded</span>
+      <button class="btn btn-outline btn-sm" id="clearScratchpadBtn" type="button">Clear Notes</button>
+    </div>
+  </aside>
+
+  <!-- ================= SUBMIT CONFIRMATION MODAL ================= -->
+  <div class="modal-overlay hidden no-print" id="submitModal">
+    <div class="modal-card">
+      <h3>Finalize &amp; Submit Your Exam?</h3>
+      <p id="submitModalMessage">Please review your progress before finalizing your submission.</p>
+      <div class="modal-stats" id="submitModalStats"></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="cancelSubmitBtn" type="button">Continue Reviewing</button>
+        <button class="btn btn-gold" id="confirmSubmitBtn" type="button">Confirm &amp; Grade Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer no-print">
+    <div>
+      <strong>Design &amp; Analysis of Algorithms Examination Portal</strong> ·
+      Supervised by <strong>Eng. Mohamed Shosha</strong> · Al-Azhar University (FCAI)
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
