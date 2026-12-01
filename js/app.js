@@ -1,0 +1,1450 @@
+/**
+ * ============================================================================
+ *  AL-AZHAR ALGORITHMS EXAMINATION PORTAL — ENGINE v2.0
+ *  Supervised by: Eng. Mohamed Shosha
+ * ============================================================================
+ */
+
+(function () {
+  "use strict";
+
+  const CFG = window.EXAM_CONFIG;
+  const CHAPTERS = window.EXAM_CHAPTERS;
+  const ALL_QUESTIONS = window.EXAM_QUESTIONS;
+
+  const STORAGE_ACTIVE_KEY = "alazhar_algo_active_session_v2";
+  const STORAGE_RECORDS_KEY = "alazhar_algo_submissions_v2";
+  const STORAGE_THEME_KEY = "alazhar_algo_theme_v2";
+
+  let state = {
+    view: "landing", // landing | exam | report | instructor
+    session: null,
+    currentReport: null,
+    timerInterval: null,
+    reviewFilterStatus: "all",
+    reviewFilterChapter: "all",
+    instructorUnlocked: false,
+    scratchpadOpen: false
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  // =========================================================================
+  // INITIALIZATION & THEME ENGINE
+  // =========================================================================
+  function init() {
+    applyBranding();
+    syncThemeUI();
+    renderLandingChapters();
+    checkSavedSession();
+    bindEvents();
+  }
+
+  function applyBranding() {
+    $("navPlatformTitle").textContent = CFG.platformTitle;
+    $("heroInstructorName").textContent = CFG.instructorName;
+    $("deliveryInstructorName").textContent = CFG.instructorName;
+    if (!CFG.allowPracticeByChapter) {
+      $("examModeGroup").classList.add("hidden");
+    }
+  }
+
+  function getCurrentTheme() {
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+
+  function toggleTheme() {
+    const next = getCurrentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem(STORAGE_THEME_KEY, next);
+    syncThemeUI();
+    showToast(next === "dark" ? "Switched to Dark Mode" : "Switched to Light Mode", "info");
+  }
+
+  function syncThemeUI() {
+    const isDark = getCurrentTheme() === "dark";
+    const lbl = $("themeLabelText");
+    if (lbl) lbl.textContent = isDark ? "Light" : "Dark";
+  }
+
+  // =========================================================================
+  // TOAST NOTIFICATIONS
+  // =========================================================================
+  function showToast(message, variant = "info") {
+    const stack = $("toastStack");
+    if (!stack) return;
+    const el = document.createElement("div");
+    el.className = `toast toast-${variant}`;
+    el.textContent = message;
+    stack.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(8px)";
+      el.style.transition = "all 0.25s ease";
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  // =========================================================================
+  // LANDING PAGE RENDERING
+  // =========================================================================
+  function renderLandingChapters() {
+    const container = $("landingChapterList");
+    container.innerHTML = CHAPTERS.map((ch) => {
+      const qs = ALL_QUESTIONS.filter((q) => q.chapter === ch.id);
+      const totalMarks = qs.reduce((acc, q) => acc + q.marks, 0);
+      const newBadge = ch.id === 5 ? `<span class="chapter-new-tag">NEW · Textbook Ch 5</span>` : "";
+      return `
+        <div class="chapter-row">
+          <div class="chapter-num-badge" style="background:${ch.color}">${ch.code}</div>
+          <div class="chapter-row-body">
+            <div class="chapter-row-title-line">
+              <span class="chapter-row-title">${ch.title}</span>
+              ${newBadge}
+            </div>
+            <div class="chapter-row-meta">${qs.length} Questions · ${totalMarks} Marks · ${ch.pages}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function checkSavedSession() {
+    const raw = localStorage.getItem(STORAGE_ACTIVE_KEY);
+    if (!raw) {
+      $("resumeBanner").classList.add("hidden");
+      return;
+    }
+    try {
+      const saved = JSON.parse(raw);
+      if (saved && saved.student && Array.isArray(saved.questionIds) && saved.remainingSeconds > 0) {
+        const answeredCount = Object.keys(saved.answers || {}).length;
+        $("resumeBannerDesc").textContent =
+          `${saved.student.name} (${saved.modeLabel}) — ${answeredCount}/${saved.questionIds.length} answered · ${formatTime(saved.remainingSeconds)} left`;
+        $("resumeBanner").classList.remove("hidden");
+      }
+    } catch (_) {
+      localStorage.removeItem(STORAGE_ACTIVE_KEY);
+    }
+  }
+
+  // =========================================================================
+  // VIEW SWITCHING
+  // =========================================================================
+  function showView(viewName) {
+    state.view = viewName;
+    ["viewLanding", "viewExam", "viewReport", "viewInstructor"].forEach((id) => {
+      $(id).classList.add("hidden");
+      $(id).classList.remove("active");
+    });
+
+    const map = {
+      landing: "viewLanding",
+      exam: "viewExam",
+      report: "viewReport",
+      instructor: "viewInstructor"
+    };
+    const activeEl = $(map[viewName]);
+    activeEl.classList.remove("hidden");
+    activeEl.classList.add("active");
+
+    if (viewName === "exam") {
+      $("examTopbarControls").classList.remove("hidden");
+      $("examThemeToggleBtn").classList.remove("hidden");
+      $("landingTopbarActions").classList.add("hidden");
+    } else {
+      $("examTopbarControls").classList.add("hidden");
+      $("examThemeToggleBtn").classList.add("hidden");
+      $("landingTopbarActions").classList.remove("hidden");
+      setScratchpadOpen(false);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // =========================================================================
+  // REGISTRATION & EXAM LAUNCH
+  // =========================================================================
+  function handleRegistrationSubmit(e) {
+    e.preventDefault();
+    const name = $("studentName").value.trim();
+    const email = $("studentEmail").value.trim();
+    const studentId = $("studentId").value.trim();
+    const section = $("studentSection").value.trim();
+    const mode = $("examModeSelect").value;
+
+    const errEl = $("regError");
+    errEl.classList.add("hidden");
+
+    if (name.length < 3) return showFormError(errEl, "Please enter your full name (at least 3 characters).");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showFormError(errEl, "Please enter a valid email address.");
+    if (!studentId) return showFormError(errEl, "Please enter your Student ID / Seat Number.");
+    if (!section) return showFormError(errEl, "Please enter your Section / Group.");
+
+    let selectedQuestions = [];
+    let modeLabel = "";
+    let durationMin = CFG.examDurationMinutes;
+
+    if (mode === "full") {
+      selectedQuestions = [...ALL_QUESTIONS];
+      modeLabel = "Official Full Exam (Ch 1–5 · 30 Qs)";
+      durationMin = CFG.examDurationMinutes;
+    } else {
+      const chNum = parseInt(mode.replace("ch", ""), 10);
+      const chObj = CHAPTERS.find((c) => c.id === chNum);
+      selectedQuestions = ALL_QUESTIONS.filter((q) => q.chapter === chNum);
+      modeLabel = `${chObj.code} Drill (${chObj.shortTitle})`;
+      durationMin = Math.max(15, selectedQuestions.length * 2);
+    }
+
+    state.session = {
+      student: { name, email, studentId, section },
+      mode,
+      modeLabel,
+      questionIds: selectedQuestions.map((q) => q.id),
+      currentIndex: 0,
+      answers: {},
+      flagged: [],
+      tabSwitches: 0,
+      scratchpad: "",
+      startedAt: new Date().toISOString(),
+      totalDurationSeconds: durationMin * 60,
+      remainingSeconds: durationMin * 60
+    };
+
+    saveSession();
+    startExamUI();
+    showToast("Examination started — Good luck!", "success");
+  }
+
+  function showFormError(el, msg) {
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function resumeSavedSession() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_ACTIVE_KEY));
+      if (saved) {
+        state.session = saved;
+        if (typeof state.session.tabSwitches !== "number") state.session.tabSwitches = 0;
+        if (typeof state.session.scratchpad !== "string") state.session.scratchpad = "";
+        startExamUI();
+        showToast("Resumed your saved examination session.", "info");
+      }
+    } catch (_) {
+      localStorage.removeItem(STORAGE_ACTIVE_KEY);
+    }
+  }
+
+  function startExamUI() {
+    $("sidebarStudentName").textContent = state.session.student.name;
+    $("sidebarStudentMeta").textContent = `ID: ${state.session.student.studentId} · ${state.session.student.section}`;
+    $("scratchpadTextarea").value = state.session.scratchpad || "";
+    updateIntegrityUI();
+    showView("exam");
+    renderCurrentQuestion();
+    renderNavigator();
+    updateProgressUI();
+    startTimer();
+  }
+
+  function saveSession() {
+    if (state.session) {
+      localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(state.session));
+    }
+  }
+
+  // =========================================================================
+  // ACADEMIC INTEGRITY MONITOR & SCRATCHPAD
+  // =========================================================================
+  function handleVisibilityChange() {
+    if (!CFG.enableIntegrityMonitor) return;
+    if (state.view === "exam" && state.session && document.hidden) {
+      state.session.tabSwitches = (state.session.tabSwitches || 0) + 1;
+      saveSession();
+      updateIntegrityUI();
+    } else if (state.view === "exam" && state.session && !document.hidden && state.session.tabSwitches > 0) {
+      showToast(`Academic Integrity Notice: Tab switch #${state.session.tabSwitches} logged on your report.`, "warning");
+    }
+  }
+
+  function updateIntegrityUI() {
+    const pill = $("integrityPill");
+    const txt = $("integrityText");
+    if (!pill || !txt || !state.session) return;
+    const sw = state.session.tabSwitches || 0;
+    if (sw === 0) {
+      pill.classList.remove("warn");
+      txt.textContent = "Clean Session";
+    } else {
+      pill.classList.add("warn");
+      txt.textContent = `${sw} Tab Switch${sw > 1 ? "es" : ""}`;
+    }
+  }
+
+  function setScratchpadOpen(open) {
+    state.scratchpadOpen = open;
+    $("scratchpadDrawer").classList.toggle("hidden", !open);
+    if (open) {
+      $("scratchpadTextarea").focus();
+    }
+  }
+
+  // =========================================================================
+  // TIMER
+  // =========================================================================
+  function startTimer() {
+    stopTimer();
+    updateTimerDisplay();
+    state.timerInterval = setInterval(() => {
+      if (!state.session) return stopTimer();
+      state.session.remainingSeconds = Math.max(0, state.session.remainingSeconds - 1);
+      updateTimerDisplay();
+      if (state.session.remainingSeconds % 5 === 0) saveSession();
+      if (state.session.remainingSeconds === 300) {
+        showToast("5 minutes remaining — review your flagged questions!", "warning");
+      }
+      if (state.session.remainingSeconds <= 0) {
+        stopTimer();
+        finalizeExamSubmission(true);
+      }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (state.timerInterval) {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+    }
+  }
+
+  function updateTimerDisplay() {
+    const secs = state.session ? state.session.remainingSeconds : 0;
+    $("timerDisplay").textContent = formatTime(secs);
+    const pill = $("timerPill");
+    pill.classList.remove("warning", "danger");
+    if (secs <= 300) pill.classList.add("danger");
+    else if (secs <= 900) pill.classList.add("warning");
+  }
+
+  function formatTime(totalSeconds) {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
+  // =========================================================================
+  // EXAM ARENA RENDERING
+  // =========================================================================
+  function getSessionQuestions() {
+    return state.session.questionIds.map((id) => ALL_QUESTIONS.find((q) => q.id === id));
+  }
+
+  function renderCurrentQuestion() {
+    const qs = getSessionQuestions();
+    const idx = state.session.currentIndex;
+    const q = qs[idx];
+    const ch = CHAPTERS.find((c) => c.id === q.chapter);
+
+    $("qNumberBadge").textContent = `Question ${idx + 1} of ${qs.length}`;
+    $("qChapterBadge").textContent = ch.shortTitle;
+    $("qChapterBadge").style.background = `${ch.color}22`;
+    $("qChapterBadge").style.color = ch.color;
+    $("qMarksBadge").textContent = `${q.marks} Marks`;
+
+    const diffEl = $("qDiffBadge");
+    diffEl.textContent = q.difficulty;
+    diffEl.className = `badge-diff diff-${q.difficulty}`;
+
+    $("qSource").textContent = `Curriculum Source: ${q.source}`;
+    $("qPrompt").innerHTML = q.question;
+
+    const codeBox = $("qCodeContainer");
+    if (q.code) {
+      codeBox.innerHTML = `<pre class="code-block">${escapeHtml(q.code)}</pre>`;
+      codeBox.classList.remove("hidden");
+    } else {
+      codeBox.innerHTML = "";
+      codeBox.classList.add("hidden");
+    }
+
+    const extraBox = $("qExtraContainer");
+    if (q.htmlExtra) {
+      extraBox.innerHTML = q.htmlExtra;
+      extraBox.classList.remove("hidden");
+    } else {
+      extraBox.innerHTML = "";
+      extraBox.classList.add("hidden");
+    }
+
+    const isFlagged = state.session.flagged.includes(q.id);
+    $("flagBtn").classList.toggle("flagged", isFlagged);
+    $("flagText").textContent = isFlagged ? "Flagged" : "Flag for Review";
+
+    renderAnswerControl(q);
+
+    $("prevBtn").disabled = idx === 0;
+    if (idx === qs.length - 1) {
+      $("nextBtn").textContent = "Review & Submit →";
+      $("nextBtn").className = "btn btn-gold";
+    } else {
+      $("nextBtn").textContent = "Next Question →";
+      $("nextBtn").className = "btn btn-primary";
+    }
+
+    renderNavigator();
+  }
+
+  function renderAnswerControl(q) {
+    const area = $("qAnswerArea");
+    const savedVal = state.session.answers[q.id];
+
+    if (q.type === "mcq") {
+      const letters = ["A", "B", "C", "D"];
+      area.innerHTML = `<div class="options-stack">
+        ${q.options.map((opt, i) => `
+          <button type="button" class="option-card ${savedVal === i ? "selected" : ""}" data-opt-idx="${i}">
+            <span class="option-letter">${letters[i]}</span>
+            <span class="option-text">${opt}</span>
+          </button>
+        `).join("")}
+      </div>`;
+
+      area.querySelectorAll(".option-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          recordAnswer(q.id, parseInt(btn.getAttribute("data-opt-idx"), 10));
+          renderAnswerControl(q);
+        });
+      });
+    } else if (q.type === "tf") {
+      area.innerHTML = `<div class="tf-grid">
+        <button type="button" class="tf-card ${savedVal === true ? "selected" : ""}" data-tf="true"><span>✔</span> True</button>
+        <button type="button" class="tf-card ${savedVal === false ? "selected" : ""}" data-tf="false"><span>✖</span> False</button>
+      </div>`;
+
+      area.querySelectorAll(".tf-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          recordAnswer(q.id, btn.getAttribute("data-tf") === "true");
+          renderAnswerControl(q);
+        });
+      });
+    } else if (q.type === "input") {
+      const valStr = savedVal !== undefined ? String(savedVal) : "";
+      area.innerHTML = `
+        <div class="input-answer-box">
+          <label for="exactAnswerInput">Enter Your Exact Numerical / Trace Result:</label>
+          <input type="text" id="exactAnswerInput" value="${escapeAttr(valStr)}" placeholder="${escapeAttr(q.placeholder || "Type your answer...")}" autocomplete="off" />
+          <div class="input-hint">Auto-graded exact value — spaces and case are ignored. Tip: press <code>S</code> to open the Scratchpad.</div>
+        </div>
+      `;
+      const inputEl = $("exactAnswerInput");
+      inputEl.addEventListener("input", () => {
+        const cleaned = inputEl.value.trim();
+        if (cleaned === "") delete state.session.answers[q.id];
+        else state.session.answers[q.id] = cleaned;
+        saveSession();
+        updateProgressUI();
+        renderNavigator();
+      });
+    }
+  }
+
+  function recordAnswer(qId, value) {
+    state.session.answers[qId] = value;
+    saveSession();
+    updateProgressUI();
+    renderNavigator();
+  }
+
+  function clearCurrentAnswer() {
+    const qId = state.session.questionIds[state.session.currentIndex];
+    delete state.session.answers[qId];
+    saveSession();
+    renderCurrentQuestion();
+    updateProgressUI();
+  }
+
+  function toggleCurrentFlag() {
+    const qId = state.session.questionIds[state.session.currentIndex];
+    const idx = state.session.flagged.indexOf(qId);
+    if (idx === -1) {
+      state.session.flagged.push(qId);
+      showToast("Question flagged for review.", "info");
+    } else {
+      state.session.flagged.splice(idx, 1);
+    }
+    saveSession();
+    renderCurrentQuestion();
+  }
+
+  function jumpToNextUnanswered() {
+    const ids = state.session.questionIds;
+    const total = ids.length;
+    for (let offset = 1; offset <= total; offset++) {
+      const idx = (state.session.currentIndex + offset) % total;
+      const val = state.session.answers[ids[idx]];
+      if (val === undefined || val === "") {
+        state.session.currentIndex = idx;
+        saveSession();
+        renderCurrentQuestion();
+        return;
+      }
+    }
+    showToast("All questions have been answered!", "success");
+  }
+
+  function renderNavigator() {
+    const grid = $("questionNavGrid");
+    const ids = state.session.questionIds;
+    grid.innerHTML = ids.map((id, i) => {
+      const isCurrent = i === state.session.currentIndex;
+      const isAnswered = state.session.answers[id] !== undefined && state.session.answers[id] !== "";
+      const isFlagged = state.session.flagged.includes(id);
+
+      let cls = "nav-q-btn";
+      if (isCurrent) cls += " current";
+      else if (isFlagged) cls += " flagged";
+      else if (isAnswered) cls += " answered";
+
+      return `<button type="button" class="${cls}" data-nav-idx="${i}" title="Question ${i + 1}">${i + 1}</button>`;
+    }).join("");
+
+    grid.querySelectorAll(".nav-q-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.session.currentIndex = parseInt(btn.getAttribute("data-nav-idx"), 10);
+        saveSession();
+        renderCurrentQuestion();
+      });
+    });
+  }
+
+  function updateProgressUI() {
+    const total = state.session.questionIds.length;
+    const answered = state.session.questionIds.filter(
+      (id) => state.session.answers[id] !== undefined && state.session.answers[id] !== ""
+    ).length;
+    const pct = Math.round((answered / total) * 100);
+    $("topProgressText").textContent = `${answered} / ${total} Answered`;
+    $("topProgressFill").style.width = `${pct}%`;
+    $("navAnsweredSummary").textContent = `${answered} / ${total}`;
+  }
+
+  // =========================================================================
+  // SUBMISSION & AUTO-GRADING ENGINE
+  // =========================================================================
+  function openSubmitModal() {
+    const total = state.session.questionIds.length;
+    const answered = state.session.questionIds.filter(
+      (id) => state.session.answers[id] !== undefined && state.session.answers[id] !== ""
+    ).length;
+    const unanswered = total - answered;
+    const flagged = state.session.flagged.length;
+
+    $("submitModalMessage").textContent = unanswered > 0
+      ? `You still have ${unanswered} unanswered question(s). Are you sure you want to submit and grade your exam now?`
+      : "All questions answered! Confirm below to grade your exam and generate your official report.";
+
+    $("submitModalStats").innerHTML = `
+      <div class="m-stat"><strong>${answered}</strong><span>Answered</span></div>
+      <div class="m-stat"><strong>${unanswered}</strong><span>Unanswered</span></div>
+      <div class="m-stat"><strong>${flagged}</strong><span>Flagged</span></div>
+    `;
+    $("submitModal").classList.remove("hidden");
+  }
+
+  function closeSubmitModal() {
+    $("submitModal").classList.add("hidden");
+  }
+
+  function normalizeInput(val) {
+    return String(val || "").trim().toLowerCase().replace(/\s+/g, "");
+  }
+
+  function evaluateQuestion(q, studentVal) {
+    const isUnanswered = studentVal === undefined || studentVal === null || String(studentVal).trim() === "";
+    if (isUnanswered) return { status: "unanswered", earnedMarks: 0, isCorrect: false };
+
+    let isCorrect = false;
+    if (q.type === "mcq" || q.type === "tf") {
+      isCorrect = studentVal === q.answer;
+    } else if (q.type === "input") {
+      const norm = normalizeInput(studentVal);
+      isCorrect = q.acceptedAnswers.some((acc) => normalizeInput(acc) === norm);
+    }
+
+    return {
+      status: isCorrect ? "correct" : "wrong",
+      earnedMarks: isCorrect ? q.marks : 0,
+      isCorrect
+    };
+  }
+
+  function generateVerificationCode(student, earned, total, isoDate) {
+    const seed = `${student.email}|${student.studentId}|${earned}|${total}|${isoDate}|MS2`;
+    let hash = 5381;
+    for (let i = 0; i < seed.length; i++) {
+      hash = ((hash << 5) + hash) + seed.charCodeAt(i);
+      hash = hash & 0xffffffff;
+    }
+    const hex = Math.abs(hash).toString(16).toUpperCase().padStart(6, "0").slice(0, 6);
+    return `ALZ-MS-${hex}`;
+  }
+
+  function finalizeExamSubmission(autoSubmitted = false) {
+    closeSubmitModal();
+    stopTimer();
+    setScratchpadOpen(false);
+
+    const qs = getSessionQuestions();
+    const submittedAt = new Date().toISOString();
+    const elapsedSeconds = Math.max(1, state.session.totalDurationSeconds - state.session.remainingSeconds);
+
+    let earnedMarks = 0, totalMarks = 0, correctCount = 0, wrongCount = 0, unansweredCount = 0;
+    const chapterStatsMap = {};
+
+    const items = qs.map((q) => {
+      const studentVal = state.session.answers[q.id];
+      const res = evaluateQuestion(q, studentVal);
+
+      totalMarks += q.marks;
+      earnedMarks += res.earnedMarks;
+      if (res.status === "correct") correctCount++;
+      else if (res.status === "wrong") wrongCount++;
+      else unansweredCount++;
+
+      if (!chapterStatsMap[q.chapter]) {
+        const chObj = CHAPTERS.find((c) => c.id === q.chapter);
+        chapterStatsMap[q.chapter] = {
+          chapterId: q.chapter,
+          code: chObj.code,
+          title: chObj.title,
+          pages: chObj.pages,
+          studyTip: chObj.studyTip,
+          color: chObj.color,
+          earned: 0,
+          total: 0,
+          correct: 0,
+          count: 0
+        };
+      }
+      chapterStatsMap[q.chapter].earned += res.earnedMarks;
+      chapterStatsMap[q.chapter].total += q.marks;
+      chapterStatsMap[q.chapter].count += 1;
+      if (res.isCorrect) chapterStatsMap[q.chapter].correct += 1;
+
+      return {
+        questionId: q.id,
+        chapter: q.chapter,
+        studentAnswer: studentVal !== undefined ? studentVal : null,
+        status: res.status,
+        earnedMarks: res.earnedMarks,
+        maxMarks: q.marks
+      };
+    });
+
+    const percent = totalMarks > 0 ? Math.round((earnedMarks / totalMarks) * 100) : 0;
+    const passed = percent >= CFG.passingScorePercent;
+    const grade = computeLetterGrade(percent);
+    const verificationCode = generateVerificationCode(state.session.student, earnedMarks, totalMarks, submittedAt);
+
+    const report = {
+      verificationCode,
+      instructor: CFG.instructorName,
+      course: CFG.courseName,
+      student: { ...state.session.student },
+      mode: state.session.mode,
+      modeLabel: state.session.modeLabel,
+      autoSubmitted,
+      tabSwitches: state.session.tabSwitches || 0,
+      startedAt: state.session.startedAt,
+      submittedAt,
+      elapsedSeconds,
+      earnedMarks,
+      totalMarks,
+      percent,
+      grade,
+      passed,
+      correctCount,
+      wrongCount,
+      unansweredCount,
+      chapterStats: Object.values(chapterStatsMap).sort((a, b) => a.chapterId - b.chapterId),
+      items
+    };
+
+    saveSubmissionRecord(report);
+    localStorage.removeItem(STORAGE_ACTIVE_KEY);
+    state.session = null;
+    state.currentReport = report;
+    checkSavedSession();
+
+    renderReportView(report);
+    showView("report");
+
+    if (passed) {
+      launchConfetti();
+    }
+    if (CFG.webhookUrl && CFG.webhookUrl.trim() !== "") {
+      sendToWebhook(report);
+    }
+  }
+
+  function computeLetterGrade(pct) {
+    if (pct >= 90) return "A+ (Excellent)";
+    if (pct >= 85) return "A (Very Good+)";
+    if (pct >= 75) return "B+ (Very Good)";
+    if (pct >= 65) return "B (Good)";
+    if (pct >= 60) return "C (Pass)";
+    return "F (Needs Revision)";
+  }
+
+  function saveSubmissionRecord(report) {
+    const records = loadSubmissionRecords();
+    if (!records.some((r) => r.verificationCode === report.verificationCode)) {
+      records.unshift(report);
+      localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(records));
+    }
+  }
+
+  function loadSubmissionRecords() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || "[]");
+    } catch (_) {
+      return [];
+    }
+  }
+
+  // =========================================================================
+  // POST-EXAM REPORT & SMART STUDY ROADMAP
+  // =========================================================================
+  function renderReportView(report) {
+    $("reportVerCode").textContent = report.verificationCode;
+    $("reportTimestamp").textContent = new Date(report.submittedAt).toLocaleString("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short"
+    });
+
+    const sw = report.tabSwitches || 0;
+    const intEl = $("reportIntegrityBadge");
+    intEl.textContent = sw === 0 ? "Integrity: Clean Session (0 switches)" : `Integrity: ${sw} Tab Switch(es) Logged`;
+    intEl.className = sw === 0 ? "ver-integrity" : "ver-integrity warn";
+
+    $("repName").textContent = report.student.name;
+    $("repEmail").textContent = report.student.email;
+    $("repId").textContent = report.student.studentId;
+    $("repSection").textContent = report.student.section;
+    $("repMode").textContent = report.modeLabel;
+    $("repDuration").textContent = formatDurationHuman(report.elapsedSeconds);
+
+    $("repPercent").textContent = `${report.percent}%`;
+    $("repScoreText").textContent = `${report.earnedMarks} / ${report.totalMarks}`;
+
+    const gradeEl = $("repGradeBadge");
+    gradeEl.textContent = `${report.passed ? "PASSED" : "NEEDS REVISION"} · ${report.grade}`;
+    gradeEl.className = `grade-pill ${report.passed ? "grade-pass" : "grade-fail"}`;
+
+    $("repCorrectCount").textContent = report.correctCount;
+    $("repWrongCount").textContent = report.wrongCount;
+    $("repUnansweredCount").textContent = report.unansweredCount;
+
+    const circle = $("scoreRingCircle");
+    const circumference = 2 * Math.PI * 58;
+    circle.style.stroke = report.percent >= 75 ? "#10b981" : report.percent >= 60 ? "#f59e0b" : "#ef4444";
+    circle.style.strokeDashoffset = circumference;
+    requestAnimationFrame(() => {
+      circle.style.strokeDashoffset = circumference - (report.percent / 100) * circumference;
+    });
+
+    $("webhookStatusBadge").classList.add("hidden");
+    $("deliveryFeedback").classList.add("hidden");
+
+    renderReportChapterBars(report);
+    renderStudyRoadmap(report);
+
+    const chSelect = $("reviewChapterFilter");
+    chSelect.innerHTML = `<option value="all">All Chapters</option>` +
+      report.chapterStats.map((c) => `<option value="${c.chapterId}">${c.code}: ${c.title}</option>`).join("");
+
+    state.reviewFilterStatus = "all";
+    state.reviewFilterChapter = "all";
+    document.querySelectorAll("#reviewStatusFilters .pill").forEach((p) => {
+      p.classList.toggle("active", p.getAttribute("data-filter") === "all");
+    });
+
+    renderReviewQuestions(report);
+  }
+
+  function renderReportChapterBars(report) {
+    $("reportChapterBars").innerHTML = report.chapterStats.map((ch) => {
+      const pct = ch.total > 0 ? Math.round((ch.earned / ch.total) * 100) : 0;
+      const barColor = pct >= 80 ? "#10b981" : pct >= 60 ? "#f59e0b" : "#ef4444";
+      const label = pct >= 80 ? "Mastered" : pct >= 60 ? "Satisfactory" : "Needs Review";
+      return `
+        <div class="ch-bar-row">
+          <div class="ch-bar-head">
+            <span class="ch-bar-title">${ch.code} — ${ch.title}</span>
+            <span class="ch-bar-score">${ch.earned}/${ch.total} (${pct}%) · ${label}</span>
+          </div>
+          <div class="ch-track">
+            <div class="ch-fill" style="width:${pct}%; background:${barColor}"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderStudyRoadmap(report) {
+    const box = $("studyRoadmapContent");
+    const enriched = report.chapterStats.map((c) => {
+      const meta = CHAPTERS.find((x) => x.id === c.chapterId) || {};
+      return {
+        ...c,
+        pages: c.pages || meta.pages || "",
+        studyTip: c.studyTip || meta.studyTip || "",
+        pct: c.total > 0 ? Math.round((c.earned / c.total) * 100) : 0
+      };
+    });
+
+    const sorted = [...enriched].sort((a, b) => a.pct - b.pct);
+    const weak = sorted.filter((c) => c.pct < 75);
+    const strongest = sorted[sorted.length - 1];
+
+    let html = "";
+    if (weak.length === 0) {
+      html += `
+        <div class="study-tip-card strong">
+          <div class="study-tip-head"><span>Outstanding Mastery Across All Chapters!</span><span>${report.percent}%</span></div>
+          <div class="study-tip-body">You scored ≥ 75% across every module. Review any missed questions below to lock in a full 100% performance on exam day.</div>
+        </div>
+      `;
+    } else {
+      weak.slice(0, 3).forEach((ch) => {
+        html += `
+          <div class="study-tip-card priority">
+            <div class="study-tip-head">
+              <span>Priority Revision: ${ch.code} (${ch.pct}%)</span>
+              <span class="study-tip-pages">${ch.pages}</span>
+            </div>
+            <div class="study-tip-body">${ch.studyTip}</div>
+          </div>
+        `;
+      });
+    }
+
+    if (strongest && strongest.pct >= 75) {
+      html += `
+        <div class="study-tip-card strong">
+          <div class="study-tip-head">
+            <span>Strongest Module: ${strongest.code} (${strongest.pct}%)</span>
+            <span class="study-tip-pages">${strongest.pages}</span>
+          </div>
+          <div class="study-tip-body">Solid command of <strong>${strongest.title}</strong>. Keep up this momentum!</div>
+        </div>
+      `;
+    }
+
+    box.innerHTML = html;
+  }
+
+  function renderReviewQuestions(report) {
+    const list = $("reviewQuestionsList");
+    const filtered = report.items.filter((item) => {
+      const statusOk = state.reviewFilterStatus === "all" || item.status === state.reviewFilterStatus;
+      const chOk = state.reviewFilterChapter === "all" || String(item.chapter) === String(state.reviewFilterChapter);
+      return statusOk && chOk;
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);padding:32px;">No questions match the selected filter.</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map((item) => {
+      const q = ALL_QUESTIONS.find((x) => x.id === item.questionId);
+      const ch = CHAPTERS.find((c) => c.id === q.chapter);
+      const globalIdx = report.items.findIndex((x) => x.questionId === item.questionId) + 1;
+
+      const statusLabel = item.status === "correct"
+        ? `✔ Correct (+${item.earnedMarks}/${item.maxMarks})`
+        : item.status === "wrong"
+          ? `✖ Incorrect (0/${item.maxMarks})`
+          : `— Unanswered (0/${item.maxMarks})`;
+
+      return `
+        <article class="review-item is-${item.status}">
+          <div class="review-item-head">
+            <div class="q-badges">
+              <span class="badge-num">Q${globalIdx}</span>
+              <span class="badge-chapter" style="background:${ch.color}22;color:${ch.color}">${ch.shortTitle}</span>
+              <span class="badge-diff diff-${q.difficulty}">${q.difficulty}</span>
+              <span style="font-size:0.75rem;color:var(--text-muted)">${q.source}</span>
+            </div>
+            <span class="status-badge status-${item.status}">${statusLabel}</span>
+          </div>
+
+          <div class="q-prompt" style="font-size:0.96rem;margin-bottom:10px;">${q.question}</div>
+          ${q.code ? `<pre class="code-block">${escapeHtml(q.code)}</pre>` : ""}
+          ${q.htmlExtra ? q.htmlExtra : ""}
+
+          <div class="review-comparison">
+            <div class="ans-box ${item.status === "correct" ? "student-right" : "student-wrong"}">
+              <div class="ans-box-label">Your Answer</div>
+              <div><strong>${formatReadableAnswer(q, item.studentAnswer)}</strong></div>
+            </div>
+            <div class="ans-box model-ans">
+              <div class="ans-box-label">Correct Answer</div>
+              <div><strong>${formatCorrectAnswer(q)}</strong></div>
+            </div>
+          </div>
+
+          <div class="solution-box">
+            <div class="solution-box-title">Model Solution &amp; Step-by-Step Explanation</div>
+            <div>${q.explanation}</div>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function formatReadableAnswer(q, val) {
+    if (val === null || val === undefined || val === "") return "Not Answered";
+    if (q.type === "mcq") return `${["A", "B", "C", "D"][val]}) ${q.options[val]}`;
+    if (q.type === "tf") return val === true ? "True" : "False";
+    return escapeHtml(String(val));
+  }
+
+  function formatCorrectAnswer(q) {
+    if (q.type === "mcq") return `${["A", "B", "C", "D"][q.answer]}) ${q.options[q.answer]}`;
+    if (q.type === "tf") return q.answer === true ? "True" : "False";
+    return q.displayAnswer || q.acceptedAnswers[0];
+  }
+
+  // =========================================================================
+  // CONFETTI CELEBRATION (LIGHTWEIGHT PURE CANVAS)
+  // =========================================================================
+  function launchConfetti() {
+    const canvas = $("confettiCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = ["#10b981", "#facc15", "#14b8a6", "#3b82f6", "#f59e0b"];
+    const pieces = Array.from({ length: 90 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 160,
+      r: 4 + Math.random() * 6,
+      vx: (Math.random() - 0.5) * 4,
+      vy: 2.5 + Math.random() * 4.5,
+      rot: Math.random() * 360,
+      vrot: (Math.random() - 0.5) * 10,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+
+    let frame = 0;
+    function step() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+        ctx.restore();
+      });
+      frame++;
+      if (frame < 130) {
+        requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // =========================================================================
+  // REPORT DELIVERY (WHATSAPP, EMAIL, WEBHOOK, JSON, COPY)
+  // =========================================================================
+  function buildPlainTextSummary(report) {
+    const missedIds = report.items
+      .map((it, idx) => (it.status !== "correct" ? `Q${idx + 1}` : null))
+      .filter(Boolean);
+
+    const chLines = report.chapterStats
+      .map((c) => `• ${c.code}: ${c.earned}/${c.total} (${Math.round((c.earned / c.total) * 100)}%)`)
+      .join("\n");
+
+    const sw = report.tabSwitches || 0;
+
+    return [
+      `📘 AL-AZHAR ALGORITHMS EXAM REPORT`,
+      `Instructor: ${report.instructor}`,
+      `Verification Code: ${report.verificationCode}`,
+      `Integrity: ${sw === 0 ? "Clean Session (0 tab switches)" : sw + " tab switch(es)"}`,
+      `────────────────────────`,
+      `Student: ${report.student.name}`,
+      `Email: ${report.student.email}`,
+      `ID / Section: ${report.student.studentId} | ${report.student.section}`,
+      `Mode: ${report.modeLabel}`,
+      `Time Taken: ${formatDurationHuman(report.elapsedSeconds)}`,
+      `────────────────────────`,
+      `FINAL SCORE: ${report.earnedMarks} / ${report.totalMarks} (${report.percent}%)`,
+      `Grade: ${report.grade}`,
+      `Correct: ${report.correctCount} | Wrong: ${report.wrongCount} | Unanswered: ${report.unansweredCount}`,
+      `────────────────────────`,
+      `Chapter Breakdown:`,
+      chLines,
+      `────────────────────────`,
+      `Missed Questions: ${missedIds.length > 0 ? missedIds.join(", ") : "None (Perfect Score!)"}`,
+      `Submitted: ${new Date(report.submittedAt).toLocaleString("en-GB")}`
+    ].join("\n");
+  }
+
+  function showDeliveryFeedback(msg) {
+    const el = $("deliveryFeedback");
+    el.innerHTML = msg;
+    el.classList.remove("hidden");
+  }
+
+  function handleSendWhatsApp() {
+    if (!state.currentReport) return;
+    const text = buildPlainTextSummary(state.currentReport);
+    const phone = (CFG.instructorWhatsApp || "").replace(/[^0-9]/g, "");
+
+    if (!phone) {
+      copyToClipboard(text);
+      showDeliveryFeedback(
+        `<strong>Formatted Report Copied to Clipboard!</strong> Your instructor's WhatsApp number is not yet set in <code>js/config.js</code> (<code>instructorWhatsApp</code>). Paste this summary directly to <strong>${CFG.instructorName}</strong> on WhatsApp.`
+      );
+      showToast("Report copied to clipboard!", "success");
+      return;
+    }
+
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    showDeliveryFeedback(`WhatsApp report window opened for <strong>${CFG.instructorName}</strong>.`);
+  }
+
+  function handleSendEmail() {
+    if (!state.currentReport) return;
+    const r = state.currentReport;
+    const subject = `[Algorithms Exam] ${r.student.name} (${r.student.studentId}) — ${r.earnedMarks}/${r.totalMarks} (${r.percent}%)`;
+    window.location.href = `mailto:${encodeURIComponent(CFG.instructorEmail || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildPlainTextSummary(r))}`;
+    showDeliveryFeedback("Email composer opened with your verified report summary.");
+  }
+
+  function handleDownloadJson() {
+    if (!state.currentReport) return;
+    const r = state.currentReport;
+    const safeName = r.student.name.replace(/[^a-z0-9]/gi, "_").slice(0, 30);
+    const filename = `Algorithms_Report_${safeName}_${r.student.studentId}_${r.verificationCode}.json`;
+    triggerDownload(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" }), filename);
+    showDeliveryFeedback(`Downloaded <code>${filename}</code>. Send this file to <strong>${CFG.instructorName}</strong> for dashboard import.`);
+  }
+
+  function handleCopyText() {
+    if (!state.currentReport) return;
+    copyToClipboard(buildPlainTextSummary(state.currentReport));
+    showDeliveryFeedback("Verified text report copied to clipboard!");
+    showToast("Report summary copied!", "success");
+  }
+
+  async function sendToWebhook(report) {
+    const badge = $("webhookStatusBadge");
+    badge.classList.remove("hidden", "webhook-ok", "webhook-err");
+    badge.textContent = "Syncing to instructor...";
+    try {
+      const response = await fetch(CFG.webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(report)
+      });
+      if (!response.ok && response.type !== "opaque") throw new Error("HTTP " + response.status);
+      badge.classList.add("webhook-ok");
+      badge.textContent = "✔ Automatically Sent to Instructor";
+    } catch (_) {
+      badge.classList.add("webhook-err");
+      badge.textContent = "⚠ Auto-sync unavailable — Use WhatsApp / Download JSON";
+    }
+  }
+
+  // =========================================================================
+  // INSTRUCTOR PORTAL
+  // =========================================================================
+  function openInstructorPortal() {
+    showView("instructor");
+    if (state.instructorUnlocked) {
+      $("instructorPinGate").classList.add("hidden");
+      $("instructorDashboardContent").classList.remove("hidden");
+      renderInstructorDashboard();
+    } else {
+      $("instructorPinGate").classList.remove("hidden");
+      $("instructorDashboardContent").classList.add("hidden");
+      $("instructorPinInput").value = "";
+      $("pinError").classList.add("hidden");
+    }
+  }
+
+  function computePinHash(pin) {
+    const s = "ALZ_MS_SALT_2026::" + String(pin);
+    let h1 = 0x811c9dc5;
+    let h2 = 5381;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 = ((h2 << 5) + h2) ^ c;
+    }
+    return ((h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0")).toUpperCase();
+  }
+
+  function unlockInstructor() {
+    const entered = $("instructorPinInput").value.trim();
+    const matchesHash = CFG.instructorPinHash && computePinHash(entered) === CFG.instructorPinHash;
+    const matchesPlain = CFG.instructorPin && entered === String(CFG.instructorPin);
+    if (matchesHash || matchesPlain) {
+      state.instructorUnlocked = true;
+      $("instructorPinGate").classList.add("hidden");
+      $("instructorDashboardContent").classList.remove("hidden");
+      renderInstructorDashboard();
+      showToast("Instructor Portal unlocked.", "success");
+    } else {
+      showFormError($("pinError"), "Incorrect Instructor Password / PIN. Access denied.");
+    }
+  }
+
+  function renderInstructorDashboard() {
+    const waOk = Boolean((CFG.instructorWhatsApp || "").trim());
+    const emailOk = Boolean((CFG.instructorEmail || "").trim());
+    const webOk = Boolean((CFG.webhookUrl || "").trim());
+
+    $("configStatusStrip").innerHTML = `
+      <span class="cfg-pill ${waOk ? "ok" : "pending"}">WhatsApp: ${waOk ? "Connected (" + CFG.instructorWhatsApp + ")" : "Not Set (js/config.js)"}</span>
+      <span class="cfg-pill ${emailOk ? "ok" : "pending"}">Email: ${emailOk ? CFG.instructorEmail : "Not Set"}</span>
+      <span class="cfg-pill ${webOk ? "ok" : "pending"}">Google Sheets Webhook: ${webOk ? "Active" : "Optional — See Setup Guide"}</span>
+    `;
+
+    const allRecords = loadSubmissionRecords();
+    const query = ($("searchSubmissionsInput").value || "").trim().toLowerCase();
+    const filtered = allRecords.filter((r) => {
+      if (!query) return true;
+      return (
+        r.student.name.toLowerCase().includes(query) ||
+        r.student.email.toLowerCase().includes(query) ||
+        String(r.student.studentId).toLowerCase().includes(query) ||
+        String(r.student.section).toLowerCase().includes(query) ||
+        r.verificationCode.toLowerCase().includes(query)
+      );
+    });
+
+    const count = allRecords.length;
+    const avgPct = count ? Math.round(allRecords.reduce((a, r) => a + r.percent, 0) / count) : 0;
+    const highest = count ? Math.max(...allRecords.map((r) => r.percent)) : 0;
+    const passRate = count ? Math.round((allRecords.filter((r) => r.passed).length / count) * 100) : 0;
+
+    $("instructorKpiGrid").innerHTML = `
+      <div class="kpi-card"><div class="kpi-val">${count}</div><div class="kpi-lbl">Total Submissions</div></div>
+      <div class="kpi-card"><div class="kpi-val">${avgPct}%</div><div class="kpi-lbl">Class Average</div></div>
+      <div class="kpi-card"><div class="kpi-val">${highest}%</div><div class="kpi-lbl">Highest Score</div></div>
+      <div class="kpi-card"><div class="kpi-val">${passRate}%</div><div class="kpi-lbl">Pass Rate (≥${CFG.passingScorePercent}%)</div></div>
+    `;
+
+    if (count > 0) {
+      const chAgg = CHAPTERS.map((ch) => {
+        let earned = 0, total = 0;
+        allRecords.forEach((r) => {
+          const found = (r.chapterStats || []).find((c) => c.chapterId === ch.id);
+          if (found) { earned += found.earned; total += found.total; }
+        });
+        return { ...ch, pct: total > 0 ? Math.round((earned / total) * 100) : null };
+      });
+      $("classChapterAnalytics").innerHTML = `
+        <div class="card" style="padding:14px 16px;background:var(--surface-soft);">
+          <strong style="font-size:0.84rem;color:var(--text-heading);display:block;margin-bottom:8px;">Class Mastery Averages by Chapter</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+            ${chAgg.map((c) => `
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
+                <div style="font-size:0.74rem;font-weight:700;color:${c.color}">${c.shortTitle}</div>
+                <div style="font-size:1.1rem;font-weight:800;color:var(--text-heading)">${c.pct !== null ? c.pct + "%" : "—"}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    } else {
+      $("classChapterAnalytics").innerHTML = "";
+    }
+
+    const tbody = $("submissionsTableBody");
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:26px;">No exam submissions found yet. Complete an exam or import student <code>.json</code> report files above.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((r) => {
+      const sw = r.tabSwitches || 0;
+      return `
+        <tr>
+          <td><strong>${escapeHtml(r.student.name)}</strong></td>
+          <td>${escapeHtml(r.student.email)}</td>
+          <td>${escapeHtml(r.student.studentId)} · ${escapeHtml(r.student.section)}</td>
+          <td>${escapeHtml(r.modeLabel)}</td>
+          <td><strong>${r.earnedMarks}/${r.totalMarks}</strong> (${r.percent}%)</td>
+          <td><span class="status-badge ${sw === 0 ? "status-correct" : "status-wrong"}">${sw === 0 ? "Clean" : sw + " Sw"}</span></td>
+          <td><code>${r.verificationCode}</code></td>
+          <td>${new Date(r.submittedAt).toLocaleDateString("en-GB")}</td>
+          <td><button class="btn btn-outline btn-sm" data-view-code="${r.verificationCode}">View</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    tbody.querySelectorAll("[data-view-code]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = allRecords.find((x) => x.verificationCode === btn.getAttribute("data-view-code"));
+        if (target) {
+          state.currentReport = target;
+          renderReportView(target);
+          showView("report");
+        }
+      });
+    });
+  }
+
+  function handleImportJsonFiles(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    let imported = 0;
+
+    Promise.all(
+      files.map((file) => file.text().then((txt) => {
+        try {
+          const obj = JSON.parse(txt);
+          if (obj && obj.verificationCode && obj.student && Array.isArray(obj.items)) {
+            saveSubmissionRecord(obj);
+            imported++;
+          }
+        } catch (_) {}
+      }))
+    ).then(() => {
+      e.target.value = "";
+      renderInstructorDashboard();
+      showToast(`Imported ${imported} valid student report(s).`, "success");
+    });
+  }
+
+  function exportAllToCsv() {
+    const records = loadSubmissionRecords();
+    if (!records.length) {
+      showToast("No submissions available to export.", "warning");
+      return;
+    }
+    const headers = [
+      "VerificationCode", "FullName", "Email", "StudentID", "Section",
+      "ExamMode", "Score", "TotalMarks", "Percentage", "Grade", "Status", "TabSwitches",
+      "Correct", "Wrong", "Unanswered", "Ch1_%", "Ch2_%", "Ch3_%", "Ch4_%", "Ch5_Greedy_%", "SubmittedAt"
+    ];
+
+    const rows = records.map((r) => {
+      const getChPct = (id) => {
+        const found = (r.chapterStats || []).find((c) => c.chapterId === id);
+        return found && found.total > 0 ? Math.round((found.earned / found.total) * 100) + "%" : "";
+      };
+      return [
+        r.verificationCode, r.student.name, r.student.email, r.student.studentId, r.student.section,
+        r.modeLabel, r.earnedMarks, r.totalMarks, `${r.percent}%`, r.grade, r.passed ? "PASS" : "FAIL", r.tabSwitches || 0,
+        r.correctCount, r.wrongCount, r.unansweredCount,
+        getChPct(1), getChPct(2), getChPct(3), getChPct(4), getChPct(5), r.submittedAt
+      ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
+    });
+
+    const csv = [headers.join(","), ...rows].join("\r\n");
+    triggerDownload(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), `AlAzhar_Algorithms_Results_${new Date().toISOString().slice(0, 10)}.csv`);
+    showToast("Exported class results to CSV (Excel).", "success");
+  }
+
+  // =========================================================================
+  // EVENTS & KEYBOARD SHORTCUTS
+  // =========================================================================
+  function bindEvents() {
+    $("themeToggleBtn").addEventListener("click", toggleTheme);
+    $("examThemeToggleBtn").addEventListener("click", toggleTheme);
+
+    $("registrationForm").addEventListener("submit", handleRegistrationSubmit);
+    $("resumeExamBtn").addEventListener("click", resumeSavedSession);
+    $("discardSessionBtn").addEventListener("click", () => {
+      if (confirm("Discard your saved in-progress exam?")) {
+        localStorage.removeItem(STORAGE_ACTIVE_KEY);
+        checkSavedSession();
+      }
+    });
+
+    $("brandHomeBtn").addEventListener("click", () => {
+      if (state.view === "exam") return;
+      checkSavedSession();
+      showView("landing");
+    });
+
+    // Exam arena controls
+    $("prevBtn").addEventListener("click", () => {
+      if (state.session.currentIndex > 0) {
+        state.session.currentIndex--;
+        saveSession();
+        renderCurrentQuestion();
+      }
+    });
+
+    $("nextBtn").addEventListener("click", () => {
+      const last = state.session.questionIds.length - 1;
+      if (state.session.currentIndex < last) {
+        state.session.currentIndex++;
+        saveSession();
+        renderCurrentQuestion();
+      } else {
+        openSubmitModal();
+      }
+    });
+
+    $("clearAnswerBtn").addEventListener("click", clearCurrentAnswer);
+    $("flagBtn").addEventListener("click", toggleCurrentFlag);
+    $("jumpUnansweredBtn").addEventListener("click", jumpToNextUnanswered);
+    $("topSubmitBtn").addEventListener("click", openSubmitModal);
+    $("sidebarSubmitBtn").addEventListener("click", openSubmitModal);
+    $("cancelSubmitBtn").addEventListener("click", closeSubmitModal);
+    $("confirmSubmitBtn").addEventListener("click", () => finalizeExamSubmission(false));
+
+    // Scratchpad
+    $("toggleScratchpadBtn").addEventListener("click", () => setScratchpadOpen(!state.scratchpadOpen));
+    $("closeScratchpadBtn").addEventListener("click", () => setScratchpadOpen(false));
+    $("scratchpadTextarea").addEventListener("input", () => {
+      if (state.session) {
+        state.session.scratchpad = $("scratchpadTextarea").value;
+        saveSession();
+      }
+    });
+    $("clearScratchpadBtn").addEventListener("click", () => {
+      $("scratchpadTextarea").value = "";
+      if (state.session) {
+        state.session.scratchpad = "";
+        saveSession();
+      }
+    });
+
+    // Integrity Monitor
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // Report actions
+    $("sendWhatsAppBtn").addEventListener("click", handleSendWhatsApp);
+    $("sendEmailBtn").addEventListener("click", handleSendEmail);
+    $("printReportBtn").addEventListener("click", () => window.print());
+    $("downloadJsonBtn").addEventListener("click", handleDownloadJson);
+    $("copyReportBtn").addEventListener("click", handleCopyText);
+    $("retakeExamBtn").addEventListener("click", () => {
+      checkSavedSession();
+      showView("landing");
+    });
+
+    document.querySelectorAll("#reviewStatusFilters .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#reviewStatusFilters .pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        state.reviewFilterStatus = pill.getAttribute("data-filter");
+        if (state.currentReport) renderReviewQuestions(state.currentReport);
+      });
+    });
+
+    $("reviewChapterFilter").addEventListener("change", (e) => {
+      state.reviewFilterChapter = e.target.value;
+      if (state.currentReport) renderReviewQuestions(state.currentReport);
+    });
+
+    // Instructor Portal
+    $("openInstructorBtn").addEventListener("click", openInstructorPortal);
+    $("closeInstructorBtn").addEventListener("click", () => {
+      checkSavedSession();
+      showView("landing");
+    });
+    $("unlockInstructorBtn").addEventListener("click", unlockInstructor);
+    $("instructorPinInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") unlockInstructor();
+    });
+    $("importJsonInput").addEventListener("change", handleImportJsonFiles);
+    $("exportCsvBtn").addEventListener("click", exportAllToCsv);
+    $("searchSubmissionsInput").addEventListener("input", renderInstructorDashboard);
+    $("clearRecordsBtn").addEventListener("click", () => {
+      if (confirm("Clear all locally stored submissions from this browser?")) {
+        localStorage.removeItem(STORAGE_RECORDS_KEY);
+        renderInstructorDashboard();
+      }
+    });
+
+    // Rich Keyboard Shortcuts during Exam
+    document.addEventListener("keydown", (e) => {
+      if (state.view !== "exam" || !state.session) return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      const key = e.key.toLowerCase();
+      const q = getSessionQuestions()[state.session.currentIndex];
+
+      if (e.key === "ArrowRight") { $("nextBtn").click(); return; }
+      if (e.key === "ArrowLeft")  { $("prevBtn").click(); return; }
+      if (key === "f")            { toggleCurrentFlag(); return; }
+      if (key === "s")            { e.preventDefault(); setScratchpadOpen(!state.scratchpadOpen); return; }
+
+      if (q && q.type === "mcq") {
+        const idxMap = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+        if (idxMap[key] !== undefined && idxMap[key] < q.options.length) {
+          recordAnswer(q.id, idxMap[key]);
+          renderAnswerControl(q);
+        }
+      } else if (q && q.type === "tf") {
+        if (key === "t") { recordAnswer(q.id, true); renderAnswerControl(q); }
+        if (key === "f") { /* handled above for flag */ }
+      }
+    });
+  }
+
+  function formatDurationHuman(seconds) {
+    return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/"/g, "&quot;");
+  }
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
