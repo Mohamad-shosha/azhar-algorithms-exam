@@ -187,8 +187,12 @@
 
     if (mode === "full") {
       selectedQuestions = [...ALL_QUESTIONS];
-      modeLabel = "Official Full Exam (Ch 1–5 · 30 Qs)";
+      modeLabel = "Official Comprehensive Exam (Ch 1–5 · 30 Qs)";
       durationMin = CFG.examDurationMinutes;
+    } else if (mode === "doctor") {
+      selectedQuestions = ALL_QUESTIONS.filter((q) => q.fromDoctorAssignment);
+      modeLabel = `Doctor's Official Assignment (Parts A–G · ${selectedQuestions.length} Qs)`;
+      durationMin = 40;
     } else {
       const chNum = parseInt(mode.replace("ch", ""), 10);
       const chObj = CHAPTERS.find((c) => c.id === chNum);
