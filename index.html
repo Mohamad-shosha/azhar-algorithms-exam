@@ -55,10 +55,6 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <span class="brand-title" id="navPlatformTitle">Algorithms Exam Portal</span>
-            <span class="verified-chip" title="Official Instructor Platform">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-              Eng. Mohamed Shosha
-            </span>
           </div>
           <span class="brand-sub" id="navInstructorSub">Al-Azhar University · Faculty of Computers &amp; Artificial Intelligence</span>
         </div>
@@ -86,9 +82,9 @@
 
       <!-- Right Utility Actions (always has Theme Toggle) -->
       <div class="topbar-actions" id="landingTopbarActions">
-        <span class="live-pill">
+        <span class="live-pill" id="headerWindowPill">
           <span class="live-dot"></span>
-          30 Qs · Ch 1–5
+          <span id="headerWindowText">30 Qs · Ch 1–5</span>
         </span>
         <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle Dark or Light Theme" title="Switch Light / Dark Mode">
           <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -140,37 +136,56 @@
         </svg>
 
         <div class="hero-content">
-          <div class="hero-kicker-row">
-            <span class="hero-badge">Al-Azhar University · FCAI · CS / CE Level 2</span>
-            <span class="hero-edition-badge">2026 Academic Edition</span>
-          </div>
-          <h1>Design &amp; Analysis of Algorithms<br /><span class="hero-highlight">Official Examination Portal</span></h1>
-          <p class="hero-desc">
-            A curated <strong>30-question comprehensive examination</strong> integrating the
-            <strong>Doctor&apos;s Official Assignment (Parts A&ndash;G, Q1&ndash;Q15)</strong>, your
-            <strong>Student Practical Tasks (Sections 1&ndash;3, Lectures 1&ndash;5)</strong>, and
-            <strong>Chapter 5: Greedy Algorithms</strong> (<em>Fractional Knapsack, Prim&apos;s MST,
-            Activity Selection &amp; Dijkstra</em>). Receive an instant verified report with chapter mastery analytics and step-by-step model solutions.
-          </p>
+          <div class="hero-main-grid">
+            <div class="hero-left">
+              <div class="hero-kicker-row">
+                <span class="hero-badge">Al-Azhar University · FCAI · CS / CE Level 2</span>
+                <span class="hero-edition-badge">2026 Official Assessment</span>
+              </div>
+              <h1>Design &amp; Analysis of Algorithms<br /><span class="hero-highlight">Official Examination Portal</span></h1>
+              <p class="hero-desc">
+                A curated <strong>30-question comprehensive examination</strong> integrating the
+                <strong>Doctor&apos;s Official Assignment (Parts A&ndash;G, Q1&ndash;Q15)</strong>, your
+                <strong>Student Practical Tasks (Sections 1&ndash;3, Lectures 1&ndash;5)</strong>, and
+                <strong>Chapter 5: Greedy Algorithms</strong> (<em>Fractional Knapsack, Prim&apos;s MST,
+                Activity Selection &amp; Dijkstra</em>). Receive an instant verified report with chapter analytics and step-by-step model solutions.
+              </p>
 
-          <div class="hero-instructor-strip">
-            <div class="instructor-signature-card">
-              <div class="instructor-avatar">MS</div>
-              <div>
-                <div class="instructor-label">Prepared &amp; Supervised by</div>
-                <div class="instructor-name">
-                  <span id="heroInstructorName">Eng. Mohamed Shosha</span>
-                  <span class="sig-verified" title="Verified Instructor">✔</span>
+              <div class="instructor-signature-card">
+                <div class="instructor-avatar">MS</div>
+                <div>
+                  <div class="instructor-label">Prepared &amp; Supervised by</div>
+                  <div class="instructor-name">
+                    <span id="heroInstructorName">Eng. Mohamed Shosha</span>
+                    <span class="sig-verified" title="Verified Instructor">✔</span>
+                  </div>
+                  <div class="instructor-role">Algorithms Instructor &amp; Practical Coordinator</div>
                 </div>
-                <div class="instructor-role">Algorithms Instructor &amp; Practical Coordinator</div>
               </div>
             </div>
 
-            <div class="hero-stats-inline">
-              <div class="stat-pill"><strong>30</strong><span>Questions</span></div>
-              <div class="stat-pill"><strong>60</strong><span>Total Marks</span></div>
-              <div class="stat-pill"><strong>5</strong><span>Chapters</span></div>
-              <div class="stat-pill"><strong>60</strong><span>Minutes</span></div>
+            <div class="hero-right">
+              <div class="hero-status-panel" id="heroSchedulePanel">
+                <div class="hero-status-top">
+                  <span class="hero-status-dot" id="heroScheduleDot"></span>
+                  <span class="hero-status-kicker" id="heroScheduleKicker">PORTAL STATUS · LIVE</span>
+                </div>
+                <div class="hero-status-title" id="heroScheduleTitle">Examination Portal Open</div>
+                <div class="hero-status-sub" id="heroScheduleSub">Single-attempt timed assessment · 60 minutes from entry</div>
+                <div class="hero-countdown hidden" id="heroCountdownGrid">
+                  <div class="cd-unit"><strong id="cdDays">00</strong><span>Days</span></div>
+                  <div class="cd-unit"><strong id="cdHours">00</strong><span>Hours</span></div>
+                  <div class="cd-unit"><strong id="cdMins">00</strong><span>Min</span></div>
+                  <div class="cd-unit"><strong id="cdSecs">00</strong><span>Sec</span></div>
+                </div>
+              </div>
+
+              <div class="hero-stats-inline">
+                <div class="stat-pill"><strong>30</strong><span>Questions</span></div>
+                <div class="stat-pill"><strong>60</strong><span>Total Marks</span></div>
+                <div class="stat-pill"><strong>5</strong><span>Chapters</span></div>
+                <div class="stat-pill"><strong>60</strong><span>Minutes</span></div>
+              </div>
             </div>
           </div>
         </div>
@@ -192,13 +207,27 @@
       </div>
 
       <div class="landing-grid">
-        <!-- Left Column: Student Registration -->
+        <!-- Left Column: Student Registration / Access Lock Gate -->
         <div class="card registration-card">
           <div class="card-header">
             <div class="section-eyebrow">STEP 1 · EXAMINEE CHECK-IN</div>
             <h2>Student Registration</h2>
-            <p>Enter your official academic credentials to launch your timed examination.</p>
+            <p>Enter your official academic credentials to launch your timed single-attempt examination.</p>
           </div>
+
+          <!-- Access Gate Banner (shown when exam is scheduled-locked, closed, or already completed) -->
+          <div class="access-gate-panel hidden" id="accessGatePanel">
+            <div class="access-gate-icon" id="accessGateIcon">🔒</div>
+            <h3 id="accessGateTitle">Examination Access Locked</h3>
+            <p id="accessGateDesc">You have already completed your official examination attempt.</p>
+            <div class="access-gate-meta hidden" id="accessGateMeta"></div>
+            <div class="access-gate-actions hidden" id="accessGateActions">
+              <button type="button" class="btn btn-primary btn-block" id="viewLockedReportBtn">
+                View My Submitted Official Report
+              </button>
+            </div>
+          </div>
+
           <form id="registrationForm" novalidate>
             <div class="form-group">
               <label for="studentName">Full Name <span class="req">*</span></label>
@@ -234,19 +263,19 @@
 
             <div class="form-error hidden" id="regError"></div>
 
-            <button type="submit" class="btn btn-primary btn-lg btn-block">
-              <span>Launch Official Examination</span>
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="launchExamBtn">
+              <span id="launchExamBtnText">Launch Official Examination</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </form>
 
           <div class="exam-rules-note">
-            <strong>Platform Features &amp; Exam Guidelines:</strong>
+            <strong>Platform Features &amp; Strict Exam Policy:</strong>
             <ul>
-              <li><strong>Auto-Save:</strong> Progress is continuously saved in your browser.</li>
-              <li><strong>Built-in Scratchpad:</strong> Trace GCD, Recurrences, &amp; Dijkstra right inside the exam window.</li>
-              <li><strong>Integrity Monitor:</strong> Switching tabs during the exam is recorded on your official report.</li>
-              <li><strong>Instant Report:</strong> Full score breakdown, personalized textbook study plan, and model solutions.</li>
+              <li><strong>Single-Attempt Lock:</strong> Once you start, your 60-minute timer runs continuously; after submission or expiry, re-entry is locked.</li>
+              <li><strong>Auto-Save Protection:</strong> Progress is continuously preserved if your connection drops during the active window.</li>
+              <li><strong>Built-in Scratchpad:</strong> Trace GCD, Master Theorem, Prim&apos;s MST, &amp; Dijkstra right inside the exam window.</li>
+              <li><strong>Integrity Monitor:</strong> Tab switching is logged and attached to your official verified report.</li>
             </ul>
           </div>
         </div>
@@ -442,6 +471,9 @@
           <button class="btn btn-ghost" id="retakeExamBtn" type="button">
             New Exam Session
           </button>
+          <span class="single-attempt-lock-pill hidden" id="reportLockBadge">
+            🔒 Single-Attempt Submitted · Re-Entry Locked
+          </span>
         </div>
         <div class="delivery-feedback hidden" id="deliveryFeedback"></div>
       </div>
@@ -529,6 +561,7 @@
             </div>
             <div class="toolbar-right">
               <input type="text" id="searchSubmissionsInput" class="search-input" placeholder="Search by name, email, ID..." />
+              <button class="btn btn-outline btn-sm" id="resetDeviceLockBtn" type="button" title="Reset single-attempt lock on this browser for instructor testing">Reset Device Lock</button>
               <button class="btn btn-outline-danger btn-sm" id="clearRecordsBtn" type="button">Clear Local Records</button>
             </div>
           </div>

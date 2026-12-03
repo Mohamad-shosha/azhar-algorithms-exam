@@ -15,12 +15,16 @@
   const STORAGE_ACTIVE_KEY = "alazhar_algo_active_session_v2";
   const STORAGE_RECORDS_KEY = "alazhar_algo_submissions_v2";
   const STORAGE_THEME_KEY = "alazhar_algo_theme_v2";
+  const STORAGE_LOCK_KEY = "alazhar_algo_locked_attempt_v2";
+  const STORAGE_COMPLETED_IDS_KEY = "alazhar_algo_completed_ids_v2";
+  const LOCK_COOKIE_NAME = "alazhar_exam_locked_v2";
 
   let state = {
     view: "landing", // landing | exam | report | instructor
     session: null,
     currentReport: null,
     timerInterval: null,
+    scheduleInterval: null,
     reviewFilterStatus: "all",
     reviewFilterChapter: "all",
     instructorUnlocked: false,
@@ -37,6 +41,8 @@
     syncThemeUI();
     renderLandingChapters();
     checkSavedSession();
+    updateAccessGateUI();
+    startScheduleTicker();
     bindEvents();
   }
 
@@ -109,6 +115,299 @@
     }).join("");
   }
 
+  // =========================================================================
+  // SCHEDULED WINDOW & SINGLE-ATTEMPT LOCK ENGINE
+  // =========================================================================
+  function getCookie(name) {
+    try {
+      const m = document.cookie.match(new RegExp("(?:^|; )" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "=([^;]*)"));
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setCookie(name, value, maxAgeSeconds) {
+    try {
+      document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${maxAgeSeconds}; path=/; SameSite=Lax`;
+    } catch (_) {}
+  }
+
+  function getAttemptLock() {
+    if (!CFG.singleAttemptMode) return null;
+    try {
+      const raw = localStorage.getItem(STORAGE_LOCK_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const ck = getCookie(LOCK_COOKIE_NAME);
+    if (ck) {
+      try {
+        return JSON.parse(ck);
+      } catch (_) {
+        return { verificationCode: ck, student: { name: "Examinee", studentId: "—" }, submittedAt: null };
+      }
+    }
+    return null;
+  }
+
+  function setAttemptLock(report) {
+    if (!CFG.singleAttemptMode || !report) return;
+    const summary = {
+      verificationCode: report.verificationCode,
+      student: {
+        name: report.student.name,
+        email: report.student.email,
+        studentId: report.student.studentId,
+        section: report.student.section
+      },
+      modeLabel: report.modeLabel,
+      earnedMarks: report.earnedMarks,
+      totalMarks: report.totalMarks,
+      percent: report.percent,
+      submittedAt: report.submittedAt
+    };
+    try {
+      localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(summary));
+      const ids = getCompletedIdentities();
+      const sid = String(report.student.studentId || "").trim().toLowerCase();
+      const em = String(report.student.email || "").trim().toLowerCase();
+      if (sid && !ids.studentIds.includes(sid)) ids.studentIds.push(sid);
+      if (em && !ids.emails.includes(em)) ids.emails.push(em);
+      localStorage.setItem(STORAGE_COMPLETED_IDS_KEY, JSON.stringify(ids));
+    } catch (_) {}
+    // Keep cookie compact
+    const compact = JSON.stringify({
+      verificationCode: report.verificationCode,
+      student: { name: report.student.name, studentId: report.student.studentId },
+      earnedMarks: report.earnedMarks,
+      totalMarks: report.totalMarks,
+      percent: report.percent,
+      submittedAt: report.submittedAt
+    });
+    setCookie(LOCK_COOKIE_NAME, compact, 60 * 60 * 24 * 30);
+  }
+
+  function getCompletedIdentities() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_COMPLETED_IDS_KEY) || "{}");
+      return {
+        studentIds: Array.isArray(raw.studentIds) ? raw.studentIds : [],
+        emails: Array.isArray(raw.emails) ? raw.emails : []
+      };
+    } catch (_) {
+      return { studentIds: [], emails: [] };
+    }
+  }
+
+  function clearAttemptLock() {
+    localStorage.removeItem(STORAGE_LOCK_KEY);
+    localStorage.removeItem(STORAGE_COMPLETED_IDS_KEY);
+    localStorage.removeItem(STORAGE_ACTIVE_KEY);
+    setCookie(LOCK_COOKIE_NAME, "", 0);
+  }
+
+  function getScheduleState() {
+    const sched = CFG.examSchedule;
+    if (!sched || !sched.enabled || !sched.openAt || !sched.closeAt) {
+      return { status: "open_unscheduled", openMs: null, closeMs: null };
+    }
+    const openMs = Date.parse(sched.openAt);
+    const closeMs = Date.parse(sched.closeAt);
+    if (Number.isNaN(openMs) || Number.isNaN(closeMs)) {
+      return { status: "open_unscheduled", openMs: null, closeMs: null };
+    }
+    const now = Date.now();
+    if (now < openMs) return { status: "before", openMs, closeMs, remainingMs: openMs - now };
+    if (now < closeMs) return { status: "live", openMs, closeMs, remainingMs: closeMs - now };
+    return { status: "closed", openMs, closeMs, remainingMs: 0 };
+  }
+
+  function formatCairoDateTime(ms) {
+    try {
+      return new Date(ms).toLocaleString("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      });
+    } catch (_) {
+      return new Date(ms).toLocaleString();
+    }
+  }
+
+  function updateCountdownDigits(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if ($("cdDays")) $("cdDays").textContent = String(d).padStart(2, "0");
+    if ($("cdHours")) $("cdHours").textContent = String(h).padStart(2, "0");
+    if ($("cdMins")) $("cdMins").textContent = String(m).padStart(2, "0");
+    if ($("cdSecs")) $("cdSecs").textContent = String(s).padStart(2, "0");
+  }
+
+  function startScheduleTicker() {
+    if (state.scheduleInterval) clearInterval(state.scheduleInterval);
+    state.scheduleInterval = setInterval(() => {
+      if (state.view === "landing") {
+        updateAccessGateUI();
+      }
+    }, 1000);
+  }
+
+  function updateAccessGateUI() {
+    const lock = getAttemptLock();
+    const sched = getScheduleState();
+
+    const heroPanel = $("heroSchedulePanel");
+    const heroKicker = $("heroScheduleKicker");
+    const heroTitle = $("heroScheduleTitle");
+    const heroSub = $("heroScheduleSub");
+    const cdGrid = $("heroCountdownGrid");
+    const headerPill = $("headerWindowPill");
+    const headerText = $("headerWindowText");
+
+    const gatePanel = $("accessGatePanel");
+    const gateIcon = $("accessGateIcon");
+    const gateTitle = $("accessGateTitle");
+    const gateDesc = $("accessGateDesc");
+    const gateMeta = $("accessGateMeta");
+    const gateActions = $("accessGateActions");
+    const regForm = $("registrationForm");
+    const modeGroup = $("examModeGroup");
+
+    if (!heroPanel || !gatePanel || !regForm) return;
+
+    heroPanel.classList.remove("state-scheduled", "state-closed", "state-locked");
+    headerPill.classList.remove("status-scheduled", "status-closed");
+    gatePanel.classList.remove("gate-locked", "gate-closed");
+
+    // 1) Student already submitted / completed single-attempt exam
+    if (lock) {
+      heroPanel.classList.add("state-locked");
+      heroKicker.textContent = "ATTEMPT COMPLETED · LOCKED";
+      heroTitle.textContent = "Examination Submitted & Locked";
+      heroSub.textContent = "Single-attempt policy enforced — re-entry is disabled on this device.";
+      cdGrid.classList.add("hidden");
+
+      headerPill.classList.add("status-closed");
+      headerText.textContent = "Attempt Locked";
+
+      regForm.classList.add("hidden");
+      $("resumeBanner").classList.add("hidden");
+      gatePanel.classList.remove("hidden");
+      gatePanel.classList.add("gate-locked");
+      gateIcon.textContent = "🔒";
+      gateTitle.textContent = "Examination Completed — Access Locked";
+      gateDesc.textContent = "Your official single-attempt examination has been submitted and permanently locked. You cannot re-enter or retake this exam.";
+
+      const scoreStr = lock.totalMarks ? `${lock.earnedMarks} / ${lock.totalMarks} (${lock.percent}%)` : "Recorded";
+      const timeStr = lock.submittedAt ? formatCairoDateTime(Date.parse(lock.submittedAt)) : "Recorded";
+      gateMeta.innerHTML = `
+        <div class="access-gate-meta-row"><span>Examinee</span><strong>${escapeHtml(lock.student?.name || "Student")}</strong></div>
+        <div class="access-gate-meta-row"><span>Student ID</span><strong>${escapeHtml(lock.student?.studentId || "—")}</strong></div>
+        <div class="access-gate-meta-row"><span>Score</span><strong>${scoreStr}</strong></div>
+        <div class="access-gate-meta-row"><span>Verification Code</span><strong><code>${escapeHtml(lock.verificationCode || "—")}</code></strong></div>
+        <div class="access-gate-meta-row"><span>Submitted</span><strong>${escapeHtml(timeStr)}</strong></div>
+      `;
+      gateMeta.classList.remove("hidden");
+
+      const savedFull = loadSubmissionRecords().find((r) => r.verificationCode === lock.verificationCode);
+      if (savedFull) {
+        gateActions.classList.remove("hidden");
+      } else {
+        gateActions.classList.add("hidden");
+      }
+      return;
+    }
+
+    // 2) Scheduled exam hasn't opened yet
+    if (sched.status === "before") {
+      heroPanel.classList.add("state-scheduled");
+      heroKicker.textContent = "SCHEDULED EXAM · OPENS SOON";
+      heroTitle.textContent = "Examination Starts Soon";
+      heroSub.textContent = `Opens: ${formatCairoDateTime(sched.openMs)} (${CFG.examSchedule.timezoneLabel || "Cairo Time"})`;
+      cdGrid.classList.remove("hidden");
+      updateCountdownDigits(sched.remainingMs);
+
+      headerPill.classList.add("status-scheduled");
+      headerText.textContent = "Scheduled · Locked";
+
+      regForm.classList.add("hidden");
+      gatePanel.classList.remove("hidden");
+      gateIcon.textContent = "⏳";
+      gateTitle.textContent = "Examination Window Not Open Yet";
+      gateDesc.textContent = "The official examination portal will automatically unlock at the scheduled opening time. Please stay on this page.";
+      gateMeta.innerHTML = `
+        <div class="access-gate-meta-row"><span>Opens At</span><strong>${escapeHtml(formatCairoDateTime(sched.openMs))}</strong></div>
+        <div class="access-gate-meta-row"><span>Closes At</span><strong>${escapeHtml(formatCairoDateTime(sched.closeMs))}</strong></div>
+        <div class="access-gate-meta-row"><span>Duration</span><strong>${CFG.examDurationMinutes} Minutes (Single Attempt)</strong></div>
+      `;
+      gateMeta.classList.remove("hidden");
+      gateActions.classList.add("hidden");
+      return;
+    }
+
+    // 3) Scheduled exam window closed
+    if (sched.status === "closed") {
+      heroPanel.classList.add("state-closed");
+      heroKicker.textContent = "EXAMINATION WINDOW CLOSED";
+      heroTitle.textContent = "Entry Period Has Ended";
+      heroSub.textContent = `Closed on ${formatCairoDateTime(sched.closeMs)}`;
+      cdGrid.classList.add("hidden");
+
+      headerPill.classList.add("status-closed");
+      headerText.textContent = "Window Closed";
+
+      regForm.classList.add("hidden");
+      gatePanel.classList.remove("hidden");
+      gatePanel.classList.add("gate-closed");
+      gateIcon.textContent = "⛔";
+      gateTitle.textContent = "Examination Window Closed";
+      gateDesc.textContent = "The scheduled examination period has officially ended. New entries are no longer accepted.";
+      gateMeta.innerHTML = `
+        <div class="access-gate-meta-row"><span>Closed At</span><strong>${escapeHtml(formatCairoDateTime(sched.closeMs))}</strong></div>
+        <div class="access-gate-meta-row"><span>Instructor</span><strong>${escapeHtml(CFG.instructorName)}</strong></div>
+      `;
+      gateMeta.classList.remove("hidden");
+      gateActions.classList.add("hidden");
+      return;
+    }
+
+    // 4) Open (either scheduled LIVE window or unscheduled open mode)
+    gatePanel.classList.add("hidden");
+    regForm.classList.remove("hidden");
+
+    if (sched.status === "live") {
+      heroKicker.textContent = "OFFICIAL WINDOW · LIVE NOW";
+      heroTitle.textContent = "Exam Window Is Open";
+      heroSub.textContent = `Closes: ${formatCairoDateTime(sched.closeMs)} · 1 Attempt Only`;
+      cdGrid.classList.remove("hidden");
+      updateCountdownDigits(sched.remainingMs);
+      headerText.textContent = "LIVE · Exam Open";
+
+      if (CFG.examSchedule.lockToOfficialExamOnly && modeGroup) {
+        $("examModeSelect").value = "full";
+        modeGroup.classList.add("hidden");
+      }
+    } else {
+      heroKicker.textContent = "PORTAL STATUS · LIVE";
+      heroTitle.textContent = "Examination Portal Open";
+      heroSub.textContent = CFG.singleAttemptMode
+        ? `Single-attempt timed assessment · ${CFG.examDurationMinutes} minutes from entry`
+        : `${CFG.examDurationMinutes} minutes · Instant verified report`;
+      cdGrid.classList.add("hidden");
+      headerText.textContent = "30 Qs · Ch 1–5";
+      if (CFG.allowPracticeByChapter && modeGroup) {
+        modeGroup.classList.remove("hidden");
+      }
+    }
+  }
+
   function checkSavedSession() {
     const raw = localStorage.getItem(STORAGE_ACTIVE_KEY);
     if (!raw) {
@@ -117,10 +416,24 @@
     }
     try {
       const saved = JSON.parse(raw);
-      if (saved && saved.student && Array.isArray(saved.questionIds) && saved.remainingSeconds > 0) {
+      if (saved && saved.student && Array.isArray(saved.questionIds)) {
+        // Compute true wall-clock remaining seconds
+        const now = Date.now();
+        let rem = saved.remainingSeconds;
+        if (typeof saved.expiresAtMs === "number") {
+          rem = Math.max(0, Math.ceil((saved.expiresAtMs - now) / 1000));
+          saved.remainingSeconds = rem;
+        }
+        // If time already expired while student was away, auto-submit & lock immediately!
+        if (rem <= 0) {
+          state.session = saved;
+          finalizeExamSubmission(true);
+          showToast("Your 60-minute examination time expired. Your saved answers were automatically submitted and locked.", "warning");
+          return;
+        }
         const answeredCount = Object.keys(saved.answers || {}).length;
         $("resumeBannerDesc").textContent =
-          `${saved.student.name} (${saved.modeLabel}) — ${answeredCount}/${saved.questionIds.length} answered · ${formatTime(saved.remainingSeconds)} left`;
+          `${saved.student.name} (${saved.modeLabel}) — ${answeredCount}/${saved.questionIds.length} answered · ${formatTime(rem)} left`;
         $("resumeBanner").classList.remove("hidden");
       }
     } catch (_) {
@@ -181,29 +494,63 @@
     if (!studentId) return showFormError(errEl, "Please enter your Student ID / Seat Number.");
     if (!section) return showFormError(errEl, "Please enter your Section / Group.");
 
+    // Guard 1: Check Scheduled Exam Window
+    const sched = getScheduleState();
+    if (sched.status === "before") {
+      updateAccessGateUI();
+      return showFormError(errEl, `This examination opens on ${formatCairoDateTime(sched.openMs)}.`);
+    }
+    if (sched.status === "closed") {
+      updateAccessGateUI();
+      return showFormError(errEl, "The examination window has officially closed.");
+    }
+
+    // Guard 2: Strict Single-Attempt Lock (Device + Student ID + Email)
+    if (CFG.singleAttemptMode) {
+      if (getAttemptLock()) {
+        updateAccessGateUI();
+        return showFormError(errEl, "You have already completed this examination. Re-entry is locked.");
+      }
+      const doneIds = getCompletedIdentities();
+      if (
+        doneIds.studentIds.includes(studentId.toLowerCase()) ||
+        doneIds.emails.includes(email.toLowerCase())
+      ) {
+        return showFormError(errEl, "An examination attempt has already been submitted for this Student ID or Email.");
+      }
+    }
+
+    const effectiveMode = (sched.status === "live" && CFG.examSchedule.lockToOfficialExamOnly) ? "full" : mode;
     let selectedQuestions = [];
     let modeLabel = "";
     let durationMin = CFG.examDurationMinutes;
 
-    if (mode === "full") {
+    if (effectiveMode === "full") {
       selectedQuestions = [...ALL_QUESTIONS];
       modeLabel = "Official Comprehensive Exam (Ch 1–5 · 30 Qs)";
       durationMin = CFG.examDurationMinutes;
-    } else if (mode === "doctor") {
+    } else if (effectiveMode === "doctor") {
       selectedQuestions = ALL_QUESTIONS.filter((q) => q.fromDoctorAssignment);
       modeLabel = `Doctor's Official Assignment (Parts A–G · ${selectedQuestions.length} Qs)`;
       durationMin = 40;
     } else {
-      const chNum = parseInt(mode.replace("ch", ""), 10);
+      const chNum = parseInt(effectiveMode.replace("ch", ""), 10);
       const chObj = CHAPTERS.find((c) => c.id === chNum);
       selectedQuestions = ALL_QUESTIONS.filter((q) => q.chapter === chNum);
       modeLabel = `${chObj.code} Drill (${chObj.shortTitle})`;
       durationMin = Math.max(15, selectedQuestions.length * 2);
     }
 
+    const startedAtMs = Date.now();
+    let expiresAtMs = startedAtMs + durationMin * 60 * 1000;
+    if (sched.status === "live" && CFG.examSchedule.hardCloseExamAtEnd && sched.closeMs) {
+      expiresAtMs = Math.min(expiresAtMs, sched.closeMs);
+    }
+    const actualDurationSec = Math.max(60, Math.ceil((expiresAtMs - startedAtMs) / 1000));
+
     state.session = {
       student: { name, email, studentId, section },
-      mode,
+      mode: effectiveMode,
       modeLabel,
       questionIds: selectedQuestions.map((q) => q.id),
       currentIndex: 0,
@@ -211,14 +558,16 @@
       flagged: [],
       tabSwitches: 0,
       scratchpad: "",
-      startedAt: new Date().toISOString(),
-      totalDurationSeconds: durationMin * 60,
-      remainingSeconds: durationMin * 60
+      startedAt: new Date(startedAtMs).toISOString(),
+      startedAtMs,
+      expiresAtMs,
+      totalDurationSeconds: actualDurationSec,
+      remainingSeconds: actualDurationSec
     };
 
     saveSession();
     startExamUI();
-    showToast("Examination started — Good luck!", "success");
+    showToast("Examination started — Your 60-minute single-attempt timer is running.", "success");
   }
 
   function showFormError(el, msg) {
@@ -230,9 +579,17 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_ACTIVE_KEY));
       if (saved) {
+        if (typeof saved.expiresAtMs === "number") {
+          saved.remainingSeconds = Math.max(0, Math.ceil((saved.expiresAtMs - Date.now()) / 1000));
+        }
         state.session = saved;
         if (typeof state.session.tabSwitches !== "number") state.session.tabSwitches = 0;
         if (typeof state.session.scratchpad !== "string") state.session.scratchpad = "";
+        if (state.session.remainingSeconds <= 0) {
+          finalizeExamSubmission(true);
+          showToast("Your examination time has elapsed. Answers auto-submitted and locked.", "warning");
+          return;
+        }
         startExamUI();
         showToast("Resumed your saved examination session.", "info");
       }
@@ -296,24 +653,31 @@
   }
 
   // =========================================================================
-  // TIMER
+  // WALL-CLOCK TIMER (TAMPER-RESISTANT ACROSS RELOADS / SLEEP)
   // =========================================================================
   function startTimer() {
     stopTimer();
-    updateTimerDisplay();
-    state.timerInterval = setInterval(() => {
+    let warnedFiveMin = false;
+    const syncTick = () => {
       if (!state.session) return stopTimer();
-      state.session.remainingSeconds = Math.max(0, state.session.remainingSeconds - 1);
+      if (typeof state.session.expiresAtMs === "number") {
+        state.session.remainingSeconds = Math.max(0, Math.ceil((state.session.expiresAtMs - Date.now()) / 1000));
+      } else {
+        state.session.remainingSeconds = Math.max(0, state.session.remainingSeconds - 1);
+      }
       updateTimerDisplay();
       if (state.session.remainingSeconds % 5 === 0) saveSession();
-      if (state.session.remainingSeconds === 300) {
+      if (!warnedFiveMin && state.session.remainingSeconds <= 300 && state.session.remainingSeconds > 0) {
+        warnedFiveMin = true;
         showToast("5 minutes remaining — review your flagged questions!", "warning");
       }
       if (state.session.remainingSeconds <= 0) {
         stopTimer();
         finalizeExamSubmission(true);
       }
-    }, 1000);
+    };
+    syncTick();
+    state.timerInterval = setInterval(syncTick, 1000);
   }
 
   function stopTimer() {
@@ -729,10 +1093,12 @@
     };
 
     saveSubmissionRecord(report);
+    setAttemptLock(report);
     localStorage.removeItem(STORAGE_ACTIVE_KEY);
     state.session = null;
     state.currentReport = report;
     checkSavedSession();
+    updateAccessGateUI();
 
     renderReportView(report);
     showView("report");
@@ -813,6 +1179,15 @@
 
     $("webhookStatusBadge").classList.add("hidden");
     $("deliveryFeedback").classList.add("hidden");
+
+    // Enforce Single-Attempt Lock on Report Actions
+    if (CFG.singleAttemptMode && !state.instructorUnlocked) {
+      $("retakeExamBtn").classList.add("hidden");
+      $("reportLockBadge").classList.remove("hidden");
+    } else {
+      $("retakeExamBtn").classList.remove("hidden");
+      $("reportLockBadge").classList.add("hidden");
+    }
 
     renderReportChapterBars(report);
     renderStudyRoadmap(report);
@@ -1194,9 +1569,16 @@
     const emailOk = Boolean((CFG.instructorEmail || "").trim());
     const webOk = Boolean((CFG.webhookUrl || "").trim());
 
+    const sched = getScheduleState();
+    const schedLabel = sched.status === "open_unscheduled"
+      ? "Schedule: Always Open (Set Friday hours in js/config.js)"
+      : `Schedule: ${sched.status.toUpperCase()} (${formatCairoDateTime(sched.openMs)} → ${formatCairoDateTime(sched.closeMs)})`;
+
     $("configStatusStrip").innerHTML = `
       <span class="cfg-pill ${waOk ? "ok" : "pending"}">WhatsApp: ${waOk ? "Connected (" + CFG.instructorWhatsApp + ")" : "Not Set (js/config.js)"}</span>
       <span class="cfg-pill ${emailOk ? "ok" : "pending"}">Email: ${emailOk ? CFG.instructorEmail : "Not Set"}</span>
+      <span class="cfg-pill ${CFG.singleAttemptMode ? "ok" : "pending"}">Single-Attempt Lock: ${CFG.singleAttemptMode ? "Active (Strict)" : "Disabled"}</span>
+      <span class="cfg-pill ${sched.status === "live" ? "ok" : "pending"}">${escapeHtml(schedLabel)}</span>
       <span class="cfg-pill ${webOk ? "ok" : "pending"}">Google Sheets Webhook: ${webOk ? "Active" : "Optional — See Setup Guide"}</span>
     `;
 
@@ -1357,7 +1739,19 @@
     $("brandHomeBtn").addEventListener("click", () => {
       if (state.view === "exam") return;
       checkSavedSession();
+      updateAccessGateUI();
       showView("landing");
+    });
+
+    $("viewLockedReportBtn").addEventListener("click", () => {
+      const lock = getAttemptLock();
+      if (!lock) return;
+      const found = loadSubmissionRecords().find((r) => r.verificationCode === lock.verificationCode);
+      if (found) {
+        state.currentReport = found;
+        renderReportView(found);
+        showView("report");
+      }
     });
 
     // Exam arena controls
@@ -1437,6 +1831,7 @@
     $("openInstructorBtn").addEventListener("click", openInstructorPortal);
     $("closeInstructorBtn").addEventListener("click", () => {
       checkSavedSession();
+      updateAccessGateUI();
       showView("landing");
     });
     $("unlockInstructorBtn").addEventListener("click", unlockInstructor);
@@ -1446,6 +1841,13 @@
     $("importJsonInput").addEventListener("change", handleImportJsonFiles);
     $("exportCsvBtn").addEventListener("click", exportAllToCsv);
     $("searchSubmissionsInput").addEventListener("input", renderInstructorDashboard);
+    $("resetDeviceLockBtn").addEventListener("click", () => {
+      if (confirm("Reset the single-attempt lock on THIS browser so you can test the exam again?")) {
+        clearAttemptLock();
+        updateAccessGateUI();
+        showToast("Device single-attempt lock cleared for instructor testing.", "success");
+      }
+    });
     $("clearRecordsBtn").addEventListener("click", () => {
       if (confirm("Clear all locally stored submissions from this browser?")) {
         localStorage.removeItem(STORAGE_RECORDS_KEY);
