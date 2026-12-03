@@ -491,8 +491,6 @@
 
     if (name.length < 3) return showFormError(errEl, "Please enter your full name (at least 3 characters).");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showFormError(errEl, "Please enter a valid email address.");
-    if (!studentId) return showFormError(errEl, "Please enter your Student ID / Seat Number.");
-    if (!section) return showFormError(errEl, "Please enter your Section / Group.");
 
     // Guard 1: Check Scheduled Exam Window
     const sched = getScheduleState();
@@ -505,15 +503,16 @@
       return showFormError(errEl, "The examination window has officially closed.");
     }
 
-    // Guard 2: Strict Single-Attempt Lock (Device + Student ID + Email)
+    // Guard 2: Strict Single-Attempt Lock (Device + Email + Optional Student ID)
     if (CFG.singleAttemptMode) {
       if (getAttemptLock()) {
         updateAccessGateUI();
         return showFormError(errEl, "You have already completed this examination. Re-entry is locked.");
       }
       const doneIds = getCompletedIdentities();
+      const sidNorm = studentId.toLowerCase();
       if (
-        doneIds.studentIds.includes(studentId.toLowerCase()) ||
+        (sidNorm && doneIds.studentIds.includes(sidNorm)) ||
         doneIds.emails.includes(email.toLowerCase())
       ) {
         return showFormError(errEl, "An examination attempt has already been submitted for this Student ID or Email.");
@@ -600,7 +599,10 @@
 
   function startExamUI() {
     $("sidebarStudentName").textContent = state.session.student.name;
-    $("sidebarStudentMeta").textContent = `ID: ${state.session.student.studentId} · ${state.session.student.section}`;
+    const metaParts = [];
+    if (state.session.student.studentId) metaParts.push(`ID: ${state.session.student.studentId}`);
+    if (state.session.student.section) metaParts.push(state.session.student.section);
+    $("sidebarStudentMeta").textContent = metaParts.length ? metaParts.join(" · ") : state.session.student.email;
     $("scratchpadTextarea").value = state.session.scratchpad || "";
     updateIntegrityUI();
     showView("exam");
@@ -1153,8 +1155,8 @@
 
     $("repName").textContent = report.student.name;
     $("repEmail").textContent = report.student.email;
-    $("repId").textContent = report.student.studentId;
-    $("repSection").textContent = report.student.section;
+    $("repId").textContent = report.student.studentId || "—";
+    $("repSection").textContent = report.student.section || "—";
     $("repMode").textContent = report.modeLabel;
     $("repDuration").textContent = formatDurationHuman(report.elapsedSeconds);
 
@@ -1436,7 +1438,7 @@
       `────────────────────────`,
       `Student: ${report.student.name}`,
       `Email: ${report.student.email}`,
-      `ID / Section: ${report.student.studentId} | ${report.student.section}`,
+      `ID / Section: ${report.student.studentId || "—"} | ${report.student.section || "—"}`,
       `Mode: ${report.modeLabel}`,
       `Time Taken: ${formatDurationHuman(report.elapsedSeconds)}`,
       `────────────────────────`,
@@ -1479,7 +1481,8 @@
   function handleSendEmail() {
     if (!state.currentReport) return;
     const r = state.currentReport;
-    const subject = `[Algorithms Exam] ${r.student.name} (${r.student.studentId}) — ${r.earnedMarks}/${r.totalMarks} (${r.percent}%)`;
+    const idPart = r.student.studentId ? ` (${r.student.studentId})` : "";
+    const subject = `[Algorithms Exam] ${r.student.name}${idPart} — ${r.earnedMarks}/${r.totalMarks} (${r.percent}%)`;
     window.location.href = `mailto:${encodeURIComponent(CFG.instructorEmail || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildPlainTextSummary(r))}`;
     showDeliveryFeedback("Email composer opened with your verified report summary.");
   }
@@ -1488,7 +1491,8 @@
     if (!state.currentReport) return;
     const r = state.currentReport;
     const safeName = r.student.name.replace(/[^a-z0-9]/gi, "_").slice(0, 30);
-    const filename = `Algorithms_Report_${safeName}_${r.student.studentId}_${r.verificationCode}.json`;
+    const safeId = r.student.studentId ? `_${r.student.studentId.replace(/[^a-z0-9]/gi, "_")}` : "";
+    const filename = `Algorithms_Report_${safeName}${safeId}_${r.verificationCode}.json`;
     triggerDownload(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" }), filename);
     showDeliveryFeedback(`Downloaded <code>${filename}</code>. Send this file to <strong>${CFG.instructorName}</strong> for dashboard import.`);
   }
@@ -1645,7 +1649,7 @@
         <tr>
           <td><strong>${escapeHtml(r.student.name)}</strong></td>
           <td>${escapeHtml(r.student.email)}</td>
-          <td>${escapeHtml(r.student.studentId)} · ${escapeHtml(r.student.section)}</td>
+          <td>${escapeHtml(r.student.studentId || "—")} · ${escapeHtml(r.student.section || "—")}</td>
           <td>${escapeHtml(r.modeLabel)}</td>
           <td><strong>${r.earnedMarks}/${r.totalMarks}</strong> (${r.percent}%)</td>
           <td><span class="status-badge ${sw === 0 ? "status-correct" : "status-wrong"}">${sw === 0 ? "Clean" : sw + " Sw"}</span></td>
