@@ -1007,6 +1007,7 @@ kbd {
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .form-group label { display: block; font-size: 0.83rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
 .req { color: var(--danger); }
+.opt-tag { font-weight: 500; font-size: 0.76rem; color: var(--text-muted); margin-left: 3px; }
 
 .form-group input,
 .form-group select {
