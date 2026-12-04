@@ -251,8 +251,8 @@ kbd {
   top: 0;
   z-index: 200;
   background: var(--topbar-bg);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--topbar-border);
   box-shadow: 0 6px 26px rgba(0, 0, 0, 0.22);
   color: #ffffff;
@@ -716,6 +716,7 @@ kbd {
   border: 1px solid rgba(255, 255, 255, 0.18);
   padding: 11px 20px 11px 13px;
   border-radius: 15px;
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
@@ -775,6 +776,7 @@ kbd {
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 16px;
   padding: 18px 20px;
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 
@@ -884,6 +886,7 @@ kbd {
   padding: 12px 14px;
   border-radius: 13px;
   text-align: center;
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
 
@@ -1910,7 +1913,7 @@ kbd {
 .data-table tbody tr:hover { background: var(--surface-soft); }
 
 /* ================= MODAL ================= */
-.modal-overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.66); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1200; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.66); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1200; }
 .modal-card { background: var(--surface-elevated); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 28px; max-width: 480px; width: 100%; box-shadow: var(--shadow-lg); }
 .modal-card h3 { margin: 0 0 8px; font-size: 1.25rem; color: var(--text-heading); }
 .modal-card p { margin: 0 0 18px; font-size: 0.91rem; color: var(--text-secondary); }
