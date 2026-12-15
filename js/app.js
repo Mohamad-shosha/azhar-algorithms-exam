@@ -29,7 +29,8 @@
     reviewFilterStatus: "all",
     reviewFilterChapter: "all",
     instructorUnlocked: false,
-    scratchpadOpen: false
+    scratchpadOpen: false,
+    mobileNavOpen: false
   };
 
   const $ = (id) => document.getElementById(id);
@@ -80,6 +81,10 @@
   function showToast(message, variant = "info") {
     const stack = $("toastStack");
     if (!stack) return;
+    const maxToasts = window.innerWidth <= 720 ? 1 : 2;
+    while (stack.children.length >= maxToasts) {
+      stack.firstElementChild.remove();
+    }
     const el = document.createElement("div");
     el.className = `toast toast-${variant}`;
     el.textContent = message;
@@ -89,7 +94,7 @@
       el.style.transform = "translateY(8px)";
       el.style.transition = "all 0.25s ease";
       setTimeout(() => el.remove(), 260);
-    }, 3200);
+    }, window.innerWidth <= 720 ? 2400 : 3200);
   }
 
   // =========================================================================
@@ -462,6 +467,8 @@
     activeEl.classList.remove("hidden");
     activeEl.classList.add("active");
 
+    document.body.classList.toggle("view-exam-active", viewName === "exam");
+
     if (viewName === "exam") {
       $("examTopbarControls").classList.remove("hidden");
       $("examThemeToggleBtn").classList.remove("hidden");
@@ -471,6 +478,7 @@
       $("examThemeToggleBtn").classList.add("hidden");
       $("landingTopbarActions").classList.remove("hidden");
       setScratchpadOpen(false);
+      setMobileNavOpen(false);
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -644,11 +652,27 @@
   }
 
   function setScratchpadOpen(open) {
+    if (open) setMobileNavOpen(false);
     state.scratchpadOpen = open;
     $("scratchpadDrawer").classList.toggle("hidden", !open);
     if (open) {
       $("scratchpadTextarea").focus();
     }
+  }
+
+  function setMobileNavOpen(open) {
+    state.mobileNavOpen = open;
+    const sidebar = $("examSidebar");
+    const backdrop = $("mobileNavBackdrop");
+    const toggleBtn = $("mobileNavToggleBtn");
+    if (open && state.scratchpadOpen) {
+      state.scratchpadOpen = false;
+      $("scratchpadDrawer").classList.add("hidden");
+    }
+    if (sidebar) sidebar.classList.toggle("sheet-open", open);
+    if (backdrop) backdrop.classList.toggle("hidden", !open);
+    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("sheet-locked", open);
   }
 
   // =========================================================================
@@ -758,6 +782,19 @@
     } else {
       $("nextBtn").textContent = "Next Question →";
       $("nextBtn").className = "btn btn-primary";
+    }
+
+    // Sync Mobile Bottom Exam Dock
+    const mobileCount = $("mobileDockCount");
+    if (mobileCount) mobileCount.textContent = `Q ${idx + 1} / ${qs.length}`;
+    const mobilePrev = $("mobilePrevBtn");
+    if (mobilePrev) mobilePrev.disabled = idx === 0;
+    const mobileNext = $("mobileNextBtn");
+    const mobileNextLabel = $("mobileNextLabel");
+    if (mobileNext && mobileNextLabel) {
+      const isLast = idx === qs.length - 1;
+      mobileNextLabel.textContent = isLast ? "Submit" : "Next";
+      mobileNext.classList.toggle("dock-submit", isLast);
     }
 
     renderNavigator();
@@ -907,6 +944,8 @@
         state.session.currentIndex = idx;
         saveSession();
         renderCurrentQuestion();
+        setMobileNavOpen(false);
+        if (window.innerWidth <= 960) window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
     }
@@ -934,6 +973,8 @@
         state.session.currentIndex = parseInt(btn.getAttribute("data-nav-idx"), 10);
         saveSession();
         renderCurrentQuestion();
+        setMobileNavOpen(false);
+        if (window.innerWidth <= 960) window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
   }
@@ -947,12 +988,17 @@
     $("topProgressText").textContent = `${answered} / ${total} Answered`;
     $("topProgressFill").style.width = `${pct}%`;
     $("navAnsweredSummary").textContent = `${answered} / ${total}`;
+    const mobAns = $("mobileDockAnswered");
+    if (mobAns) mobAns.textContent = `${answered}✓`;
+    const mobBar = $("mobileTopProgressFill");
+    if (mobBar) mobBar.style.width = `${pct}%`;
   }
 
   // =========================================================================
   // SUBMISSION & AUTO-GRADING ENGINE
   // =========================================================================
   function openSubmitModal() {
+    setMobileNavOpen(false);
     const total = state.session.questionIds.length;
     const answered = state.session.questionIds.filter(
       (id) => state.session.answers[id] !== undefined && state.session.answers[id] !== ""
@@ -1761,6 +1807,7 @@
         state.session.currentIndex--;
         saveSession();
         renderCurrentQuestion();
+        if (window.innerWidth <= 960) window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
 
@@ -1770,10 +1817,28 @@
         state.session.currentIndex++;
         saveSession();
         renderCurrentQuestion();
+        if (window.innerWidth <= 960) window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
         openSubmitModal();
       }
     });
+
+    // Mobile Bottom Exam Dock & Slide-Up Navigator Sheet
+    if ($("mobilePrevBtn")) {
+      $("mobilePrevBtn").addEventListener("click", () => $("prevBtn").click());
+    }
+    if ($("mobileNextBtn")) {
+      $("mobileNextBtn").addEventListener("click", () => $("nextBtn").click());
+    }
+    if ($("mobileNavToggleBtn")) {
+      $("mobileNavToggleBtn").addEventListener("click", () => setMobileNavOpen(!state.mobileNavOpen));
+    }
+    if ($("mobileNavCloseBtn")) {
+      $("mobileNavCloseBtn").addEventListener("click", () => setMobileNavOpen(false));
+    }
+    if ($("mobileNavBackdrop")) {
+      $("mobileNavBackdrop").addEventListener("click", () => setMobileNavOpen(false));
+    }
 
     $("clearAnswerBtn").addEventListener("click", clearCurrentAnswer);
     $("flagBtn").addEventListener("click", toggleCurrentFlag);
@@ -1861,6 +1926,13 @@
       if (state.view !== "exam" || !state.session) return;
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (e.key === "Escape") {
+        if (state.mobileNavOpen) { setMobileNavOpen(false); return; }
+        if (state.scratchpadOpen) { setScratchpadOpen(false); return; }
+        closeSubmitModal();
+        return;
+      }
 
       const key = e.key.toLowerCase();
       const q = getSessionQuestions()[state.session.currentIndex];
