@@ -12,12 +12,13 @@
   const CHAPTERS = window.EXAM_CHAPTERS;
   const ALL_QUESTIONS = window.EXAM_QUESTIONS;
 
-  const STORAGE_ACTIVE_KEY = "alazhar_algo_active_session_v2";
+  const EXAM_KEY = (CFG.examId || "default_v1").replace(/[^a-z0-9_-]/gi, "_");
+  const STORAGE_ACTIVE_KEY = `alazhar_active_session_${EXAM_KEY}`;
   const STORAGE_RECORDS_KEY = "alazhar_algo_submissions_v2";
   const STORAGE_THEME_KEY = "alazhar_algo_theme_v2";
-  const STORAGE_LOCK_KEY = "alazhar_algo_locked_attempt_v2";
-  const STORAGE_COMPLETED_IDS_KEY = "alazhar_algo_completed_ids_v2";
-  const LOCK_COOKIE_NAME = "alazhar_exam_locked_v2";
+  const STORAGE_LOCK_KEY = `alazhar_locked_attempt_${EXAM_KEY}`;
+  const STORAGE_COMPLETED_IDS_KEY = `alazhar_completed_ids_${EXAM_KEY}`;
+  const LOCK_COOKIE_NAME = `alazhar_exam_locked_${EXAM_KEY}`;
 
   let state = {
     view: "landing", // landing | exam | report | instructor
@@ -99,7 +100,7 @@
     container.innerHTML = CHAPTERS.map((ch) => {
       const qs = ALL_QUESTIONS.filter((q) => q.chapter === ch.id);
       const totalMarks = qs.reduce((acc, q) => acc + q.marks, 0);
-      const newBadge = ch.id === 5 ? `<span class="chapter-new-tag">NEW · Textbook Ch 5</span>` : "";
+      const newBadge = ch.id === 6 ? `<span class="chapter-new-tag">NEW · Set in Java</span>` : "";
       return `
         <div class="chapter-row">
           <div class="chapter-num-badge" style="background:${ch.color}">${ch.code}</div>
@@ -401,7 +402,7 @@
         ? `Single-attempt timed assessment · ${CFG.examDurationMinutes} minutes from entry`
         : `${CFG.examDurationMinutes} minutes · Instant verified report`;
       cdGrid.classList.add("hidden");
-      headerText.textContent = "30 Qs · Ch 1–5";
+      headerText.textContent = `${ALL_QUESTIONS.length} Qs · ${CFG.examDurationMinutes} Min`;
       if (CFG.allowPracticeByChapter && modeGroup) {
         modeGroup.classList.remove("hidden");
       }
@@ -428,7 +429,7 @@
         if (rem <= 0) {
           state.session = saved;
           finalizeExamSubmission(true);
-          showToast("Your 60-minute examination time expired. Your saved answers were automatically submitted and locked.", "warning");
+          showToast(`Your ${CFG.examDurationMinutes}-minute examination time expired. Your saved answers were automatically submitted and locked.`, "warning");
           return;
         }
         const answeredCount = Object.keys(saved.answers || {}).length;
@@ -526,18 +527,14 @@
 
     if (effectiveMode === "full") {
       selectedQuestions = [...ALL_QUESTIONS];
-      modeLabel = "Official Comprehensive Exam (Ch 1–5 · 30 Qs)";
+      modeLabel = `Official Comprehensive DS Exam (Ch 1–${CHAPTERS.length} · ${ALL_QUESTIONS.length} Qs)`;
       durationMin = CFG.examDurationMinutes;
-    } else if (effectiveMode === "doctor") {
-      selectedQuestions = ALL_QUESTIONS.filter((q) => q.fromDoctorAssignment);
-      modeLabel = `Doctor's Official Assignment (Parts A–G · ${selectedQuestions.length} Qs)`;
-      durationMin = 40;
     } else {
       const chNum = parseInt(effectiveMode.replace("ch", ""), 10);
       const chObj = CHAPTERS.find((c) => c.id === chNum);
       selectedQuestions = ALL_QUESTIONS.filter((q) => q.chapter === chNum);
       modeLabel = `${chObj.code} Drill (${chObj.shortTitle})`;
-      durationMin = Math.max(15, selectedQuestions.length * 2);
+      durationMin = Math.max(15, selectedQuestions.length * 3);
     }
 
     const startedAtMs = Date.now();
@@ -566,7 +563,7 @@
 
     saveSession();
     startExamUI();
-    showToast("Examination started — Your 60-minute single-attempt timer is running.", "success");
+    showToast(`Examination started — Your ${durationMin}-minute single-attempt timer is running.`, "success");
   }
 
   function showFormError(el, msg) {
@@ -767,11 +764,11 @@
   }
 
   function formatOptionContent(rawText) {
-    const safe = escapeHtml(String(rawText || "")).trim();
-    const parts = safe.split(/\s*;\s+/).filter(Boolean);
+    const raw = String(rawText || "").trim();
+    const parts = raw.split(/\s*;\s+/).filter(Boolean).map((p) => escapeHtml(p));
 
     const styleSegment = (seg) => {
-      let out = seg.replace(/\s*⇒\s*/g, ` <span class="opt-arrow">⇒</span> `);
+      let out = seg.replace(/\s*(?:⇒|→)\s*/g, ` <span class="opt-arrow">⇒</span> `);
       const colonIdx = out.indexOf(":");
       if (colonIdx > 0 && colonIdx <= 34 && !out.slice(0, colonIdx).includes("<span")) {
         const key = out.slice(0, colonIdx).trim();
@@ -784,7 +781,7 @@
     if (parts.length > 1) {
       return `<div class="opt-lines">${parts.map((p) => `<div class="opt-line"><span class="opt-bullet"></span><span>${styleSegment(p)}</span></div>`).join("")}</div>`;
     }
-    return `<div class="opt-single">${styleSegment(safe)}</div>`;
+    return `<div class="opt-single">${styleSegment(escapeHtml(raw))}</div>`;
   }
 
   function formatExplanationSteps(rawHtml) {
@@ -1010,7 +1007,7 @@
       hash = hash & 0xffffffff;
     }
     const hex = Math.abs(hash).toString(16).toUpperCase().padStart(6, "0").slice(0, 6);
-    return `ALZ-MS-${hex}`;
+    return `ALZ-DS-${hex}`;
   }
 
   function finalizeExamSubmission(autoSubmitted = false) {
@@ -1431,7 +1428,7 @@
     const sw = report.tabSwitches || 0;
 
     return [
-      `📘 AL-AZHAR ALGORITHMS EXAM REPORT`,
+      `📘 AL-AZHAR DATA STRUCTURES EXAM REPORT`,
       `Instructor: ${report.instructor}`,
       `Verification Code: ${report.verificationCode}`,
       `Integrity: ${sw === 0 ? "Clean Session (0 tab switches)" : sw + " tab switch(es)"}`,
@@ -1482,7 +1479,7 @@
     if (!state.currentReport) return;
     const r = state.currentReport;
     const idPart = r.student.studentId ? ` (${r.student.studentId})` : "";
-    const subject = `[Algorithms Exam] ${r.student.name}${idPart} — ${r.earnedMarks}/${r.totalMarks} (${r.percent}%)`;
+    const subject = `[Data Structures Exam] ${r.student.name}${idPart} — ${r.earnedMarks}/${r.totalMarks} (${r.percent}%)`;
     window.location.href = `mailto:${encodeURIComponent(CFG.instructorEmail || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildPlainTextSummary(r))}`;
     showDeliveryFeedback("Email composer opened with your verified report summary.");
   }
@@ -1492,7 +1489,7 @@
     const r = state.currentReport;
     const safeName = r.student.name.replace(/[^a-z0-9]/gi, "_").slice(0, 30);
     const safeId = r.student.studentId ? `_${r.student.studentId.replace(/[^a-z0-9]/gi, "_")}` : "";
-    const filename = `Algorithms_Report_${safeName}${safeId}_${r.verificationCode}.json`;
+    const filename = `DS_Exam_Report_${safeName}${safeId}_${r.verificationCode}.json`;
     triggerDownload(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" }), filename);
     showDeliveryFeedback(`Downloaded <code>${filename}</code>. Send this file to <strong>${CFG.instructorName}</strong> for dashboard import.`);
   }
@@ -1703,7 +1700,7 @@
     const headers = [
       "VerificationCode", "FullName", "Email", "StudentID", "Section",
       "ExamMode", "Score", "TotalMarks", "Percentage", "Grade", "Status", "TabSwitches",
-      "Correct", "Wrong", "Unanswered", "Ch1_%", "Ch2_%", "Ch3_%", "Ch4_%", "Ch5_Greedy_%", "SubmittedAt"
+      "Correct", "Wrong", "Unanswered", "Ch1_Arrays_%", "Ch2_ArrayList_%", "Ch3_LinkedList_%", "Ch4_Stack_%", "Ch5_Queue_%", "Ch6_Set_%", "SubmittedAt"
     ];
 
     const rows = records.map((r) => {
@@ -1715,12 +1712,12 @@
         r.verificationCode, r.student.name, r.student.email, r.student.studentId, r.student.section,
         r.modeLabel, r.earnedMarks, r.totalMarks, `${r.percent}%`, r.grade, r.passed ? "PASS" : "FAIL", r.tabSwitches || 0,
         r.correctCount, r.wrongCount, r.unansweredCount,
-        getChPct(1), getChPct(2), getChPct(3), getChPct(4), getChPct(5), r.submittedAt
+        getChPct(1), getChPct(2), getChPct(3), getChPct(4), getChPct(5), getChPct(6), r.submittedAt
       ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
     });
 
     const csv = [headers.join(","), ...rows].join("\r\n");
-    triggerDownload(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), `AlAzhar_Algorithms_Results_${new Date().toISOString().slice(0, 10)}.csv`);
+    triggerDownload(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), `AlAzhar_DataStructures_Results_${new Date().toISOString().slice(0, 10)}.csv`);
     showToast("Exported class results to CSV (Excel).", "success");
   }
 
