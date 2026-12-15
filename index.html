@@ -2,7 +2,8 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#072223" />
   <title>Data Structures Exam Portal — Eng. Mohamed Shosha | Al-Azhar University</title>
   <meta name="description" content="Official 30-Question Data Structures (Java) Examination Platform covering Arrays, ArrayList, Linked Lists, Stack, Queue & Set (90 Minutes · 60 Marks). Supervised by Eng. Mohamed Shosha — Al-Azhar University (FCAI)." />
   <meta property="og:title" content="Data Structures Exam Portal — Eng. Mohamed Shosha" />
@@ -74,10 +75,10 @@
           <span id="topProgressText">0 / 30 Answered</span>
           <div class="progress-mini-bar"><div class="progress-mini-fill" id="topProgressFill"></div></div>
         </div>
-        <button class="btn btn-glass btn-sm" id="toggleScratchpadBtn" type="button" title="Open Trace Scratchpad (Shortcut: S)">
-          ✎ Scratchpad
+        <button class="btn btn-glass btn-sm" id="toggleScratchpadBtn" type="button" title="Open Trace Scratchpad (Shortcut: S)" aria-label="Toggle Scratchpad">
+          <span aria-hidden="true">✎</span> <span class="scratch-label">Scratchpad</span>
         </button>
-        <button class="btn btn-gold btn-sm" id="topSubmitBtn" type="button">Submit Exam</button>
+        <button class="btn btn-gold btn-sm" id="topSubmitBtn" type="button">Submit<span class="submit-extra"> Exam</span></button>
       </div>
 
       <!-- Right Utility Actions (always has Theme Toggle) -->
@@ -93,7 +94,8 @@
         </button>
         <button class="btn btn-glass btn-sm" id="openInstructorBtn" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          Instructor Portal
+          <span class="btn-label-full">Instructor Portal</span>
+          <span class="btn-label-short">Admin</span>
         </button>
       </div>
 
@@ -102,6 +104,9 @@
         <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
+    </div>
+    <div class="mobile-top-progress" aria-hidden="true">
+      <div class="mobile-top-progress-fill" id="mobileTopProgressFill"></div>
     </div>
   </header>
 
@@ -340,9 +345,14 @@
           </div>
         </div>
 
-        <!-- Right Sidebar: Question Navigator -->
-        <aside class="exam-sidebar">
+        <!-- Mobile Bottom Sheet Backdrop -->
+        <div class="mobile-sheet-backdrop hidden no-print" id="mobileNavBackdrop" aria-hidden="true"></div>
+
+        <!-- Right Sidebar (Desktop) / Slide-Up Bottom Sheet (Mobile): Question Navigator -->
+        <aside class="exam-sidebar" id="examSidebar" aria-label="Question Navigator">
           <div class="card navigator-card">
+            <div class="sheet-handle mobile-only" aria-hidden="true"></div>
+
             <div class="nav-student-box">
               <div class="nav-student-name" id="sidebarStudentName">Student</div>
               <div class="nav-student-meta" id="sidebarStudentMeta">ID · Section</div>
@@ -350,7 +360,10 @@
 
             <div class="nav-header-row">
               <h3>Question Navigator</h3>
-              <span class="nav-count" id="navAnsweredSummary">0 / 30</span>
+              <div class="nav-header-right">
+                <span class="nav-count" id="navAnsweredSummary">0 / 30</span>
+                <button type="button" class="sheet-close-btn mobile-only" id="mobileNavCloseBtn" aria-label="Close Navigator">✕</button>
+              </div>
             </div>
 
             <div class="nav-legend">
@@ -373,6 +386,23 @@
           </div>
         </aside>
       </div>
+
+      <!-- Mobile Sticky Bottom Exam Dock -->
+      <nav class="mobile-exam-dock no-print" id="mobileExamDock" aria-label="Mobile Exam Navigation">
+        <button type="button" class="dock-btn dock-prev" id="mobilePrevBtn" aria-label="Previous Question">
+          <span aria-hidden="true">&larr;</span>
+          <span>Prev</span>
+        </button>
+        <button type="button" class="dock-btn dock-grid" id="mobileNavToggleBtn" aria-expanded="false" aria-controls="examSidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span id="mobileDockCount">Q 1 / 30</span>
+          <span class="dock-answered-pill" id="mobileDockAnswered">0✓</span>
+        </button>
+        <button type="button" class="dock-btn dock-next" id="mobileNextBtn" aria-label="Next Question">
+          <span id="mobileNextLabel">Next</span>
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </nav>
     </section>
 
     <!-- ===================================================== -->
